@@ -91,6 +91,44 @@ The remaining columns come from separate synchronized diagnostic runs.
 | Radius | 3.694 | 2.840 | 1.074 | 1.021 | 0.181 | 0.641 |
 
 The search checks took longer than dispatch in these instrumented runs.
-The next experiment should batch the scalar validation reads and compare
-unmodified public-call timing boundaries. Keep malformed-input checks and
-the global edge ordering contract in that comparison.
+
+## Batching validation reads on M5 Pro
+
+The [Safe](../bench/results/2026-12-19-flat-validation-b9f0023/safe.json)
+and [Fast](../bench/results/2026-12-19-flat-validation-b9f0023/fast.json)
+follow-up reports pin clean source `b9f002371e6c323eba620c47de2f064f34ddc90e`.
+Both revisions use identical script and Metal file hashes, fixtures, input
+hashes, public timing boundaries, five warmups and 20 measurements per cell.
+Every candidate call matched the CPU reference exactly.
+
+The changed MPS validation code combines batch endpoints and ordering flags
+into a single host read. A second read checks both search pointer arrays,
+including their per-segment size limits. For explicit FPS pointers the code
+reuses the host offsets already required for sample counts. PyG direct
+search calls validate incoming pointers once, even for zero-width outputs.
+The [regression cases](../tests/test_flat_validation.py) cover malformed
+pointers and batch IDs, strided vectors, mixed integer dtypes and repeated
+offsets. These timings use public flat calls with batch vectors. They do
+not measure the direct PyG or explicit FPS pointer path.
+
+The following rows use 4,096 points, 128 queries and an empty middle segment.
+Public medians in milliseconds and their ratios use separate before and after
+runs. Diagnostic stage medians refer to the candidate.
+
+| Mode | Operation | MPS before | MPS after | Before / after | CPU after | Validation | Pointer validation |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Safe | FPS | 1.284 | 1.220 | 1.05× | 1.496 | 0.194 | included in setup |
+| Safe | kNN | 2.752 | 1.163 | 2.37× | 20.594 | 0.200 | 0.235 |
+| Safe | Radius | 2.840 | 1.095 | 2.60× | 3.268 | 0.200 | 0.247 |
+| Fast | FPS | 1.382 | 1.125 | 1.23× | 1.449 | 0.193 | included in setup |
+| Fast | kNN | 3.260 | 1.272 | 2.56× | 20.877 | 0.228 | 0.295 |
+| Fast | Radius | 2.541 | 1.351 | 1.88× | 3.281 | 0.288 | 0.263 |
+
+Across both sizes, three layouts and two math modes, the ratio of public
+MPS medians ranged from 1.05× to 1.77× for FPS, 1.79× to 2.78× for kNN,
+and 1.88× to 3.60× for radius. At 4,096 points all 18 candidate MPS medians
+were below the corresponding package CPU medians. At 1,024 points the CPU
+remained faster for every FPS and radius fixture. These samples come from
+separate processes on one machine. Background activity, thermal state and
+sample variation can affect small differences. The data do not establish
+a universal crossover or a speed advantage over optimized CPU extensions.
