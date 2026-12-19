@@ -51,3 +51,53 @@ outputs on its seeded fixtures. It reports differences from MPS
 expression. It rotates the order of synchronized resident calls, includes
 workspace and output allocation, and excludes initial compilation and input
 transfer. No performance threshold or automatic selection is implied.
+
+## M5 Pro measurements, 2026-12-19
+
+The table gives synchronized per-call medians in milliseconds on one
+Apple M5 Pro, macOS 26.5.2, Python 3.12.13 and PyTorch 2.14.1. Each run
+used contiguous float32 inputs, `B=1`, `Q=N`, `k=20`, five warmups and 30
+samples per method. All three calls ran on MPS with fallback disabled.
+The seed was 1601 plus D. The query and reference byte hashes match across
+both implementations and both math modes for each shape.
+
+- Run A at `1701d7fb788e1eda86910d4fd5f2ecb26b29ddd5` packed a fresh
+  `[B,D,N]` copy per call and processed four queries per group at k=20.
+  Its tiled median exceeded the corresponding direct median in all 12 rows.
+  [Safe A](../bench/results/2026-12-19-apple-m5-pro-feature-tiled-1701d7f-safe.json)
+  and [Fast A](../bench/results/2026-12-19-apple-m5-pro-feature-tiled-1701d7f-fast.json)
+  include the original control timings and all samples.
+- Run B at `bb9cdaddf13294486619b485421d487a5f4e742e` used the vector
+  loads and two-query tile described above. Both changes were made together,
+  so their individual contributions remain unmeasured.
+  [Safe B](../bench/results/2026-12-19-apple-m5-pro-feature-tiled-bb9cdad-safe.json)
+  and [Fast B](../bench/results/2026-12-19-apple-m5-pro-feature-tiled-bb9cdad-fast.json)
+  include the second set of direct and `cdist+topk` controls.
+
+Ratios divide each **run B** control median by its tiled median before
+rounding. The last column counts differing neighbor slots between
+`cdist+topk` and direct Metal. Tiled and direct Metal returned equal
+indices and distances at zero tolerance for every measured input in both runs.
+
+| Mode | N | D | Direct A | Tiled A | Direct B | Tiled B | cdist+topk B | Direct/tiled B | cdist/tiled B | cdist slots differing B |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Safe | 64 | 64 | 0.233 | 0.357 | 0.214 | 0.172 | 0.488 | 1.24× | 2.84× | 0 |
+| Safe | 64 | 128 | 0.215 | 0.304 | 0.245 | 0.169 | 0.357 | 1.44× | 2.11× | 0 |
+| Safe | 1,024 | 64 | 0.621 | 0.850 | 0.636 | 0.433 | 0.815 | 1.47× | 1.88× | 2 |
+| Safe | 1,024 | 128 | 1.074 | 1.915 | 1.041 | 0.555 | 1.017 | 1.87× | 1.83× | 0 |
+| Safe | 2,048 | 64 | 2.105 | 2.260 | 1.898 | 1.038 | 3.275 | 1.83× | 3.16× | 2 |
+| Safe | 2,048 | 128 | 4.019 | 4.221 | 3.706 | 1.623 | 3.426 | 2.28× | 2.11× | 2 |
+| Fast | 64 | 64 | 0.193 | 0.247 | 0.215 | 0.162 | 0.384 | 1.33× | 2.36× | 0 |
+| Fast | 64 | 128 | 0.205 | 0.287 | 0.235 | 0.176 | 0.343 | 1.34× | 1.95× | 0 |
+| Fast | 1,024 | 64 | 0.623 | 0.807 | 0.634 | 0.426 | 0.844 | 1.49× | 1.98× | 2 |
+| Fast | 1,024 | 128 | 1.079 | 1.686 | 1.060 | 0.534 | 0.854 | 1.99× | 1.60× | 0 |
+| Fast | 2,048 | 64 | 2.112 | 2.305 | 1.963 | 0.994 | 3.056 | 1.97× | 3.07× | 2 |
+| Fast | 2,048 | 128 | 4.100 | 4.427 | 3.783 | 1.590 | 3.455 | 2.38× | 2.17× | 2 |
+
+The measurements cover these random inputs on this device. They leave
+other k values, noncontiguous input costs, power-state variability,
+model accuracy and end-to-end DGCNN latency open. The correctness tests
+also exercise offset and strided inputs, empty shapes, ties across page
+boundaries and all eight page counts. The two test files above passed
+52 tests in Safe Math and 50 in Fast Math, which skipped two Safe-only
+nonfinite-input cases.
