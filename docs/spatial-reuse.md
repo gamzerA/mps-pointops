@@ -54,3 +54,57 @@ k in [1, 32] and up to five repetitions.
   source before and after timing. Each result describes only the recorded
   fixture, device and repetition count. Use repeated paired measurements
   before selecting a new automatic routing threshold.
+
+## Physical M5 Pro observations, 2026-12-19
+
+[Uniform](../bench/results/2026-12-19-apple-m5-pro-spatial-reuse-uniform.json)
+and [mixed](../bench/results/2026-12-19-apple-m5-pro-spatial-reuse-mixed.json)
+used the defaults above on one Apple M5 Pro with 48 GiB, macOS 26.5.2,
+Python 3.12.13, PyTorch 2.14.1, NumPy 2.5.5 and SciPy 1.18.1. A separate
+[32,768-point smoke run](../bench/results/2026-12-19-apple-m5-pro-spatial-reuse-smoke.json)
+used Q=128 and a single trial. All three record clean source
+`80aedfe40cc4430f040118ea2459faa3f4e7d82e`.
+
+Each cell gives **build plus R batches / one additional warm batch**, in
+milliseconds. Both numbers are independently measured three-trial medians.
+
+| Cloud | R | MPS scan | MPS BVH | cKDTree, 1 worker | cKDTree, workers=-1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Uniform | 1 | 72.232 / 71.683 | 38.942 / 35.694 | 305.049 / 16.794 | 290.147 / 3.291 |
+| Uniform | 3 | 214.423 / 72.633 | 108.663 / 35.022 | 332.563 / 16.097 | 291.029 / 3.428 |
+| Uniform | 6 | 433.646 / 72.195 | 217.983 / 34.418 | 386.607 / 16.722 | 307.986 / 3.149 |
+| Uniform | 7 | 508.577 / 72.386 | 251.701 / 35.168 | 411.862 / 17.055 | 328.279 / 2.987 |
+| Mixed | 1 | 71.327 / 70.960 | 69.299 / 65.524 | 277.541 / 17.101 | 274.962 / 2.538 |
+| Mixed | 3 | 213.070 / 71.976 | 194.273 / 65.444 | 289.120 / 15.466 | 268.162 / 2.813 |
+| Mixed | 6 | 425.836 / 69.413 | 378.607 / 65.662 | 365.276 / 15.855 | 288.465 / 2.563 |
+| Mixed | 7 | 501.371 / 73.197 | 445.468 / 66.568 | 366.723 / 15.467 | 269.276 / 2.587 |
+
+BVH had the lowest total median on the uniform runs. With the mixed cloud
+it had the lowest total at R=1 and 3. Both CPU configurations had a lower
+total median at R=6 and 7. Values at R=4 and 5 remain unmeasured. The
+smallest warm median in every row came from cKDTree with all workers.
+The 2.03 ms difference between scan and BVH at mixed R=1 deserves more
+repetitions before drawing any conclusion. These resident-input results
+do not cover transfers, arbitrary distributions or other devices.
+
+### Exact ties on the mixed cloud
+
+MPS BVH matched all timed scan indices and distances. The uniform CPU
+indices also matched. In the mixed run, CPU indices differed in 4, 10, 33
+and 33 slots per trial at R=1, 3, 6 and 7 respectively, including the
+held-out batch. Every distance passed the relative tolerance.
+
+The [replay](../bench/results/2026-12-19-apple-m5-pro-spatial-reuse-mixed-ties.json)
+at clean commit `f0904d668f5861b8815860353e48af4232d242a9` regenerated all
+eight query batches and matched their recorded input hashes. Both SciPy
+worker choices returned identical indices. Across the eight batches, 17
+rows contained 33 differing slots. Each pair tied exactly in both direct
+float32 and float64 squared distance. A full float32 brute-force ranking
+of each affected row matched Metal's ascending original-index tie order.
+
+```bash
+PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=0 \
+  python bench/probe_spatial_reuse_ties.py \
+  --record bench/results/2026-12-19-apple-m5-pro-spatial-reuse-mixed.json \
+  --output ../reuse-mixed-ties.json
+```
