@@ -53,10 +53,10 @@ an experimental opt-in Metal CSR pooling prototype. The supported
 propagation and loss inputs and their differences from upstream are in the
 [PointNet++ propagation](docs/pointnet2-propagation.md) and
 [Chamfer](docs/chamfer-contract.md) contracts.
-The supported squared-L2 Chamfer subset is checked against a pinned official
-PyTorch3D CPU oracle in [dedicated MPS CI](docs/chamfer-upstream-ci.md), and an
-opt-in [Pointcept PTv1 Seg26 subset](docs/pointcept-ptv1-subset.md) covers one
-documented synthetic model path.
+The [dedicated Chamfer CI](docs/chamfer-upstream-ci.md) compares L1 and
+squared-L2 losses and first derivatives with a pinned PyTorch3D CPU oracle.
+The opt-in [Pointcept PTv1 Seg26 subset](docs/pointcept-ptv1-subset.md)
+covers one documented synthetic model path.
 The [L1](docs/chamfer-l1-v0.9-prototype.md),
 [normal-vector and `Pointclouds`](docs/chamfer-normals-pointclouds-v0.9-prototype.md),
 and [variable-dimension](docs/chamfer-variable-dim-prototype.md) Chamfer paths
@@ -1186,7 +1186,7 @@ private. Their original gates remain in the
       accumulates both backward directions. Supported
       `lengths` mask padding in forward and backward, and point/batch
       reductions scale gradients according to the [contract](docs/chamfer-contract.md).
-      For the un-reduced sum, let `a(i)` be the nearest point in `x` to `q[i]`,
+      For the squared-L2 sum, let `a(i)` be the nearest point in `x` to `q[i]`,
       and `b(j)` the nearest point in `q` to `x[j]`. Then the gradient includes
       both directions:
 
@@ -1216,15 +1216,16 @@ private. Their original gates remain in the
       ablation; native PyTorch scatter remains the default until a same-input
       full-call comparison includes grouping and gradient work. Hardware and
       PyTorch versions differ between devices.
-- [x] Compare the supported squared-L2 Chamfer values and first-order gradients
-      directly with the pinned PyTorch3D 0.7.9 CPU oracle in
-      [dedicated MPS CI](docs/chamfer-upstream-ci.md). Separate Safe/Fast runs
-      passed 160 cases and 1,080 output/gradient checks each, including
-      `lengths`, weights, and supported point/batch reductions. This does not
-      cover normals or `Pointclouds` inputs. The new L1 development path passed
-      [480 cases and 3,240 checks per CPU/MPS target](docs/chamfer-l1-v0.9-prototype.md),
-      including ties and coincident-point subgradients. It has not yet been
-      promoted to the release CI gate.
+- [x] Compare L1 and squared-L2 Chamfer values and first-order gradients with
+      the pinned PyTorch3D 0.7.9 CPU oracle in [dedicated CI](docs/chamfer-upstream-ci.md).
+      The [main run at `3e07a08`](https://github.com/gamzerA/mps-pointops/actions/runs/37089064877)
+      passed 480 3D cases per MPS math mode and 384 cases for dimensions
+      1, 2 and 4 per target (CPU, MPS Safe and MPS Fast). These cover ragged
+      lengths, weights, reductions, ties and coincident coordinates.
+- [~] Exercise the experimental 3D normal loss and `Pointclouds` adapter in
+      Safe and Fast Math CI. Each mode adds 252 cases, including mixed inputs
+      and first derivatives of the normal loss. The [physical M1 results](docs/evidence/chamfer-v090-m1-upstream/README.md)
+      are tracked separately from hosted CI. Wider API coverage remains open.
 - [~] Extend the Chamfer contention study: [physical M5 Pro and M1 Safe/Fast
       large bidirectional cases](docs/chamfer-large-contention-2026-10-02.md)
       cover up to 65,536 points with synchronized full-loss and native scatter
