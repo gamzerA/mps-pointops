@@ -10,7 +10,7 @@ any positive dimension. These functions are exposed by the optional
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from typing import Literal, Sequence
 
 import torch
 from torch import Tensor
@@ -165,6 +165,8 @@ def fps(
     random_start: bool = True,
     batch_size: int | None = None,
     ptr: Tensor | Sequence[int] | None = None,
+    *,
+    strategy: Literal["auto", "single", "multigroup"] = "auto",
 ) -> Tensor:
     """Sample global point indices with the torch_cluster count rule.
 
@@ -174,8 +176,13 @@ def fps(
     ``ratio=None`` means 0.5. ``ptr`` takes precedence over ``batch`` if
     supplied. ``random_start=False`` starts from the first point in each
     non-empty batch. The output is an int64 tensor on ``x.device``.
+    On MPS, ``auto`` and ``single`` use one group per cloud. Explicit
+    ``multigroup`` splits clouds into chunks for experimental segmented
+    reductions. CPU tensors always use the reference path.
     """
     _points(x, "x")
+    if strategy not in ("auto", "single", "multigroup"):
+        raise ValueError(f"strategy must be auto, single, or multigroup, got {strategy!r}")
     if x.device.type == "mps" and x.dtype != torch.float32:
         raise TypeError("x must be float32 on MPS")
     sample_ratio = _ratio(ratio, x.dtype)
@@ -197,6 +204,14 @@ def fps(
         starts = torch.zeros(len(lengths), dtype=torch.long, device=x.device)
 
     if x.device.type == "mps":
+        if strategy == "multigroup":
+            from ._segmented_fps import segmented_fps
+
+            return segmented_fps(
+                x.contiguous(), offset_values, output_offsets, starts,
+                global_indices=True, skip_near_origin=False,
+            )
+
         from ._flat_fps_mps import fps_flat
 
         return fps_flat(
