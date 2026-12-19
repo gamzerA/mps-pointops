@@ -13,6 +13,13 @@ capture still records all eight current hashes plus the replay harness hash.
 A change to the kernels or fixture generator requires a new profile protocol
 and explicit revalidation; the old records are never rewritten.
 
+To inspect the archived metadata without launching GPU work, use
+`archived_cases()`. For a strict replay, use a separate checkout of
+`8932fca29456bd38690f072b0979feabec6de2d0`. The newer flat pointer checks
+change the measured implementation. The replay entry point still rejects
+changed files before dispatch. The test-only text fixture stores the exact
+historical wrapper bytes from `62fcc0f2` for offline verification.
+
 The archived **uniform Q=65,536** fixture uses `cell_size=16.0`. A newer
 Instruments memory trace that used `cell_size=0.015625` is a different
 condition; its GPU durations or memory observations must not be joined to the

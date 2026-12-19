@@ -114,8 +114,8 @@ def _expected_fixture(path: str, distribution: str, queries: int, cell_size: flo
     }
 
 
-def load_cases(*, include_uniform_scan: bool = False, archive_dir: Path = ARCHIVE_DIR) -> list[Case]:
-    """Reject archive/source drift before dispatching any GPU work."""
+def archived_cases(*, include_uniform_scan: bool = False, archive_dir: Path = ARCHIVE_DIR) -> list[Case]:
+    """Validate historical inputs and metadata independently of the checkout."""
     cases: list[Case] = []
     source_map: dict[str, str] | None = None
     for name, path, distribution, queries, cell_size in ARCHIVED_CASES:
@@ -136,9 +136,6 @@ def load_cases(*, include_uniform_scan: bool = False, archive_dir: Path = ARCHIV
             raise ValueError(f"{archive}: archived cases disagree about source hashes")
         if expected_source != ARCHIVED_SOURCE_SHA256:
             raise ValueError(f"{archive}: historical source hash map changed")
-        for source in REPLAY_SOURCE_FILES:
-            if _sha256(ROOT / source) != expected_source[source]:
-                raise ValueError(f"{source}: current source differs from the archived implementation")
         cases.append(Case(
             name=name,
             fixture=fixture,
@@ -159,6 +156,18 @@ def load_cases(*, include_uniform_scan: bool = False, archive_dir: Path = ARCHIV
             archived_memory=None,
             derived_from_archive=True,
         ))
+    return cases
+
+
+def load_cases(*, include_uniform_scan: bool = False, archive_dir: Path = ARCHIVE_DIR) -> list[Case]:
+    """Require the original implementation before any GPU replay."""
+    cases = archived_cases(include_uniform_scan=include_uniform_scan, archive_dir=archive_dir)
+    for source in REPLAY_SOURCE_FILES:
+        if _sha256(ROOT / source) != ARCHIVED_SOURCE_SHA256[source]:
+            raise ValueError(
+                f"{source}: current source differs from the archived implementation. "
+                "Use the historical profiling checkout documented in docs/spatial-instruments-profiling.md."
+            )
     return cases
 
 
