@@ -1,0 +1,1096 @@
+{
+  "date_utc": "2026-12-19T14:43:55.078783+00:00",
+  "source": {
+    "commit": "7dd864285a34ce5ff6132da8ede48ecd81de0cba",
+    "tree": "aaafe046b9ba974a32cf2111a8ac7f05bae1960a",
+    "dirty": false,
+    "sha256": {
+      "bench/bench_chamfer_segments.py": "8b9dd7b28f64e968e3a7284bf87394764a36bf82d7c323f3744b0aacae1edd6f",
+      "bench/chamfer_segments.metal": "5cc2f8e8a4d08531a4baa07da949b0e287e4cebfd0b5bcc60346f59c240bf270",
+      "mps_pointops/chamfer.py": "ef5013c418ee23c26dfbf391952719f58903ee2ce07709e2869c6ee8f86497ee",
+      "mps_pointops/_ball_query_mps.py": "d2fb88bc22ed80bcea9a17906427192777fe468b6875a5beb2cb2ff4add3e8b6",
+      "mps_pointops/kernels/chamfer_nn.metal": "5ee2255291d68600a3fdc7589205c08c59295f66c7f4f2973a129fa1e8a16cbc"
+    }
+  },
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "torch": "2.14.1",
+  "python": "3.12.13",
+  "macos": "26.5.2",
+  "fast_math": "0",
+  "fallback": "0",
+  "rtol": 0.0005,
+  "atol": 2e-06,
+  "oracle": "CPU float64 fixed-map gather autograd",
+  "method": "MPS resident inputs, synchronized host ms, alternating order, sort and grouping included",
+  "parameters": {
+    "sizes": [
+      2048,
+      16384,
+      65536
+    ],
+    "batch": 1,
+    "seed": 8042,
+    "warmups": 2,
+    "repeats": 6,
+    "full_loss": true
+  },
+  "cases": [
+    {
+      "pattern": "uniform",
+      "n": 2048,
+      "batch": 1,
+      "max_fanin": [
+        1,
+        1
+      ],
+      "sha256": {
+        "x": "c053c7e9b1377f3dd5847a114b32d94f055642ff3b30d6389ba07886ceec2fdc",
+        "y": "f9051f1eb4afbecc2034fd14f716b0785108f8a458809d5960f81f0ecf512a0d",
+        "xy": "5ccf19f4f2c0424bb9636387a42e899d136172cb5e410c08d271cedf5925f25d",
+        "yx": "5ccf19f4f2c0424bb9636387a42e899d136172cb5e410c08d271cedf5925f25d"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.388625,
+          "samples_ms": [
+            0.337875,
+            0.691792,
+            0.2385,
+            0.680584,
+            0.439375,
+            0.261625
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.438646,
+          "samples_ms": [
+            0.448333,
+            0.355917,
+            0.507541,
+            0.84125,
+            0.428959,
+            0.352958
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 0.936896,
+          "samples_ms": [
+            0.918167,
+            1.221,
+            0.955625,
+            1.543125,
+            0.584209,
+            0.574958
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 1.114333,
+          "samples_ms": [
+            0.997083,
+            0.750334,
+            1.304375,
+            0.713458,
+            1.325459,
+            1.231583
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9142272
+    },
+    {
+      "pattern": "random",
+      "n": 2048,
+      "batch": 1,
+      "max_fanin": [
+        1,
+        1
+      ],
+      "sha256": {
+        "x": "e187b4b00eef63ee27eb8aab324a0ca7fcbc8e3bcc9388ac62efdb9082f3aa33",
+        "y": "f9051f1eb4afbecc2034fd14f716b0785108f8a458809d5960f81f0ecf512a0d",
+        "xy": "c05f0e8935deb93089e49e8f521a9692b50a98dfc0f53661f639a2fac0943514",
+        "yx": "ff6f999685fba07dfd0c6cc0f4d66701179bb216406894a146cb1aaaf5fa8d26"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.241563,
+          "samples_ms": [
+            0.244667,
+            0.224375,
+            0.224834,
+            0.545541,
+            0.486125,
+            0.238459
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.38293699999999997,
+          "samples_ms": [
+            0.362208,
+            0.343875,
+            1.2155,
+            0.841458,
+            0.403666,
+            0.358208
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 0.6495005,
+          "samples_ms": [
+            1.015083,
+            0.560667,
+            0.738334,
+            0.495542,
+            0.541041,
+            0.856125
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.9552290000000001,
+          "samples_ms": [
+            0.874958,
+            0.653458,
+            1.180292,
+            1.0355,
+            0.644833,
+            1.091791
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9142272
+    },
+    {
+      "pattern": "mixed",
+      "n": 2048,
+      "batch": 1,
+      "max_fanin": [
+        1792,
+        1792
+      ],
+      "sha256": {
+        "x": "96873d8c291b60c5fb5dc695a71d801dc52c74acdd28a73677a3ba13bd0c08a3",
+        "y": "79beb1a7ddee5de74c52472da7c55a85e55596d214837e683f153e0ac80ef377",
+        "xy": "9d30a3cadd65d366404a32fc096bbaf2b42bcf39e4e2e64ec9c24fd76d230f2c",
+        "yx": "9d30a3cadd65d366404a32fc096bbaf2b42bcf39e4e2e64ec9c24fd76d230f2c"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.26885400000000004,
+          "samples_ms": [
+            0.501875,
+            0.216958,
+            0.237958,
+            0.2505,
+            0.287208,
+            0.518416
+          ],
+          "max_abs_errors": [
+            6.553307477785708e-07,
+            2.9837246984243393e-07
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.7696045,
+          "samples_ms": [
+            0.805417,
+            0.628416,
+            0.426541,
+            1.330542,
+            0.865083,
+            0.733792
+          ],
+          "max_abs_errors": [
+            3.2034475072606483e-10,
+            3.4924596548080444e-10
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        3.601395115460093e-08,
+        5.992498952611669e-08,
+        4.175817593932152e-07
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 0.5928955,
+          "samples_ms": [
+            0.735625,
+            0.559833,
+            0.51525,
+            0.932083,
+            0.625958,
+            0.464125
+          ],
+          "max_abs_errors": [
+            3.601395115460093e-08,
+            4.771575029538511e-07,
+            2.9837246984243393e-07
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.7842290000000001,
+          "samples_ms": [
+            1.260917,
+            0.915792,
+            0.673083,
+            0.895375,
+            0.63125,
+            0.655792
+          ],
+          "max_abs_errors": [
+            3.601395115460093e-08,
+            3.2034475072606483e-10,
+            3.4924596548080444e-10
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9142272
+    },
+    {
+      "pattern": "concentrated",
+      "n": 2048,
+      "batch": 1,
+      "max_fanin": [
+        2048,
+        2048
+      ],
+      "sha256": {
+        "x": "001877fc103b16eb792ace53e8fb1b9bb68085143fc7c0a83e84d36e6f7bb322",
+        "y": "1c2e3c3d93714606a7970ca801429449404c893b57ca243885a236ede8a82890",
+        "xy": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe",
+        "yx": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.244688,
+          "samples_ms": [
+            0.235709,
+            0.766125,
+            0.212625,
+            0.376458,
+            0.205875,
+            0.253667
+          ],
+          "max_abs_errors": [
+            5.38757237933396e-07,
+            4.1496241465210915e-07
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.37658349999999996,
+          "samples_ms": [
+            0.337667,
+            0.337208,
+            0.496625,
+            0.688875,
+            0.3555,
+            0.397667
+          ],
+          "max_abs_errors": [
+            6.192007973027103e-08,
+            6.187474355101585e-08
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        9.55608303598865e-09,
+        2.957077889220727e-07,
+        4.1496241465210915e-07
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 0.42031300000000005,
+          "samples_ms": [
+            0.768625,
+            0.435292,
+            0.401417,
+            0.401166,
+            0.726084,
+            0.405334
+          ],
+          "max_abs_errors": [
+            9.55608303598865e-09,
+            4.195479483826148e-07,
+            6.533809937536716e-07
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.621687,
+          "samples_ms": [
+            0.899333,
+            0.574375,
+            0.591541,
+            0.565375,
+            0.705542,
+            0.651833
+          ],
+          "max_abs_errors": [
+            9.55608303598865e-09,
+            6.192007973027103e-08,
+            6.187474355101585e-08
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9142272
+    },
+    {
+      "pattern": "uniform",
+      "n": 16384,
+      "batch": 1,
+      "max_fanin": [
+        1,
+        1
+      ],
+      "sha256": {
+        "x": "0ff069be6b906b64d06b6d00777527c8af1b649a995c28f05afb646960a78892",
+        "y": "fafe8b55d3c2e565acada7dda147e53b2d4d07a055045361cd0cfabc4044cb51",
+        "xy": "08063881d584e95e1734c94e92def2197295bb9d20f96d44852ce6fe37aa3687",
+        "yx": "08063881d584e95e1734c94e92def2197295bb9d20f96d44852ce6fe37aa3687"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.2461045,
+          "samples_ms": [
+            0.229291,
+            0.242417,
+            0.413875,
+            0.249792,
+            0.223041,
+            0.262666
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.6046039999999999,
+          "samples_ms": [
+            0.429917,
+            0.362458,
+            0.779291,
+            0.379875,
+            1.003333,
+            0.802417
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 6.611562,
+          "samples_ms": [
+            6.826667,
+            6.1055,
+            6.534708,
+            7.063333,
+            6.688416,
+            6.042125
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 6.956729,
+          "samples_ms": [
+            6.956375,
+            7.111791,
+            8.092958,
+            6.279917,
+            6.957083,
+            6.396042
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9158656
+    },
+    {
+      "pattern": "random",
+      "n": 16384,
+      "batch": 1,
+      "max_fanin": [
+        1,
+        1
+      ],
+      "sha256": {
+        "x": "7a5a0f31274c9b73637aea4dd418cd66a6ec8c2bcb6c3e64af0168baafa9d541",
+        "y": "fafe8b55d3c2e565acada7dda147e53b2d4d07a055045361cd0cfabc4044cb51",
+        "xy": "6e9af6569194a2742502d25b3c618387b67585698b030cb0de9a498f339b71d6",
+        "yx": "427368240eaa58850f7e0fd12a2f6fe47034a8128a0a941cfbba917271a78bbe"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.249021,
+          "samples_ms": [
+            0.237625,
+            0.524084,
+            0.219375,
+            0.2415,
+            0.256542,
+            0.294083
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.4332705,
+          "samples_ms": [
+            0.401708,
+            0.417791,
+            0.44875,
+            0.372625,
+            0.455542,
+            0.68725
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 6.7819579999999995,
+          "samples_ms": [
+            6.75475,
+            6.914541,
+            6.809166,
+            6.75175,
+            6.863791,
+            6.692209
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 6.723312,
+          "samples_ms": [
+            6.371167,
+            7.035291,
+            6.338291,
+            6.962583,
+            6.715208,
+            6.731416
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9158656
+    },
+    {
+      "pattern": "mixed",
+      "n": 16384,
+      "batch": 1,
+      "max_fanin": [
+        14336,
+        14336
+      ],
+      "sha256": {
+        "x": "60e39c1a43e130d0faa90e84ae18ae39c860fd32821e3ca9398c32133acf7dba",
+        "y": "ab2da03015b21b185d8241a1d300ee3ec85e80af2c56ab769e97079dcce9915d",
+        "xy": "ca2cb56e5baf94ec56d4e11053943511c95d57ec7ff29dbba4e0dbb1b989af4e",
+        "yx": "ca2cb56e5baf94ec56d4e11053943511c95d57ec7ff29dbba4e0dbb1b989af4e"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.291334,
+          "samples_ms": [
+            0.299625,
+            0.289209,
+            0.276166,
+            0.293459,
+            0.270458,
+            0.467959
+          ],
+          "max_abs_errors": [
+            3.85746035957979e-06,
+            5.977286491543055e-06
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.903958,
+          "samples_ms": [
+            1.057542,
+            0.564333,
+            1.06575,
+            0.924833,
+            0.570416,
+            0.883083
+          ],
+          "max_abs_errors": [
+            1.6841550820601014e-08,
+            1.682201400399208e-08
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        7.126670698021087e-09,
+        2.7249721088473677e-06,
+        3.712309990078211e-06
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 6.413646,
+          "samples_ms": [
+            6.636375,
+            6.360792,
+            6.130916,
+            6.1175,
+            6.4665,
+            6.52375
+          ],
+          "max_abs_errors": [
+            7.126670698021087e-09,
+            7.229003568642867e-06,
+            7.254944648593664e-06
+          ]
+        },
+        "grouped": {
+          "median_ms": 6.7226665,
+          "samples_ms": [
+            7.235667,
+            6.606125,
+            6.49275,
+            7.442125,
+            6.839208,
+            6.495416
+          ],
+          "max_abs_errors": [
+            7.126670698021087e-09,
+            1.6841550820601014e-08,
+            1.682201400399208e-08
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9142272
+    },
+    {
+      "pattern": "concentrated",
+      "n": 16384,
+      "batch": 1,
+      "max_fanin": [
+        16384,
+        16384
+      ],
+      "sha256": {
+        "x": "58f80950e8a059701428254ea71a889615b6d630ad04a6558af47017cebafbc6",
+        "y": "3e4d9908173f276698fb171927e51265f14ce03b09b5b09f66e98ec1cda26878",
+        "xy": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471",
+        "yx": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.293375,
+          "samples_ms": [
+            0.347917,
+            0.294166,
+            0.279208,
+            0.390917,
+            0.286625,
+            0.292584
+          ],
+          "max_abs_errors": [
+            9.604080577485519e-06,
+            1.270352368010208e-05
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.6938124999999999,
+          "samples_ms": [
+            0.734583,
+            0.950416,
+            0.552375,
+            0.823083,
+            0.653042,
+            0.525792
+          ],
+          "max_abs_errors": [
+            5.187187612776256e-08,
+            5.187030183151364e-08
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        4.442784629077323e-08,
+        9.127243419282394e-06,
+        3.524408384691924e-06
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 6.5348965,
+          "samples_ms": [
+            6.418209,
+            6.900833,
+            6.150916,
+            6.651584,
+            5.921875,
+            6.659917
+          ],
+          "max_abs_errors": [
+            4.442784629077323e-08,
+            1.258431281625505e-05,
+            1.3776407286059111e-05
+          ]
+        },
+        "grouped": {
+          "median_ms": 6.901042,
+          "samples_ms": [
+            6.955875,
+            6.846209,
+            6.734083,
+            6.07575,
+            7.243708,
+            7.569542
+          ],
+          "max_abs_errors": [
+            4.442784629077323e-08,
+            5.187187612776256e-08,
+            5.187030183151364e-08
+          ]
+        }
+      },
+      "driver_bytes_after_case": 9142272
+    },
+    {
+      "pattern": "uniform",
+      "n": 65536,
+      "batch": 1,
+      "max_fanin": [
+        1,
+        1
+      ],
+      "sha256": {
+        "x": "f774dd6e84cdc995d90b072b7c6cfe8413ba31c58880692078c5174ea9acb45d",
+        "y": "f7cf8c4b7ad763acebb5e74fa44d26ed4795a7c3732a8242d40a127959be76f7",
+        "xy": "197f7a314b356f70296099420b30d0beddb9fe80e95054af72e1c382cdf1eb9b",
+        "yx": "197f7a314b356f70296099420b30d0beddb9fe80e95054af72e1c382cdf1eb9b"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.5287295000000001,
+          "samples_ms": [
+            0.437375,
+            0.734416,
+            0.434166,
+            0.921334,
+            0.441292,
+            0.616167
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.7484995,
+          "samples_ms": [
+            0.672708,
+            0.821292,
+            0.714333,
+            0.782666,
+            1.342042,
+            0.649583
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 106.379208,
+          "samples_ms": [
+            107.035291,
+            107.368208,
+            105.723125,
+            105.495459,
+            107.87475,
+            105.613625
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 112.716875,
+          "samples_ms": [
+            113.239125,
+            113.696208,
+            112.194625,
+            111.643917,
+            114.172791,
+            111.32325
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "driver_bytes_after_case": 17547264
+    },
+    {
+      "pattern": "random",
+      "n": 65536,
+      "batch": 1,
+      "max_fanin": [
+        1,
+        1
+      ],
+      "sha256": {
+        "x": "95a7dd057e0de7503bc6a9f47c503f6ff775781d63e4112d16b42beb79f3f357",
+        "y": "f7cf8c4b7ad763acebb5e74fa44d26ed4795a7c3732a8242d40a127959be76f7",
+        "xy": "026eb9798a009fe05fe1adb8ba41b27710ba4bd5317e98fa07122859156beafb",
+        "yx": "2959bc448f5b64ba8e260dee1ff66f3de3fc2fe69f51d70d8206ee640ecdaf01"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.49806300000000003,
+          "samples_ms": [
+            0.449416,
+            0.738834,
+            0.430584,
+            0.545667,
+            0.450459,
+            0.769416
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 0.7884165000000001,
+          "samples_ms": [
+            0.779625,
+            0.704916,
+            0.69875,
+            1.181542,
+            0.797208,
+            1.151834
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 109.259375,
+          "samples_ms": [
+            107.66425,
+            109.139375,
+            108.0795,
+            109.379375,
+            109.8065,
+            110.090167
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "grouped": {
+          "median_ms": 113.2892085,
+          "samples_ms": [
+            113.800375,
+            112.799375,
+            115.805875,
+            104.506458,
+            113.779042,
+            112.734417
+          ],
+          "max_abs_errors": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "driver_bytes_after_case": 17547264
+    },
+    {
+      "pattern": "mixed",
+      "n": 65536,
+      "batch": 1,
+      "max_fanin": [
+        57344,
+        57344
+      ],
+      "sha256": {
+        "x": "35817ff17918a12dfe8152374863e54c83f35ad5098759a774e15849ba2a03ce",
+        "y": "0dce0f2d5366a846214971be5c3819eb14b9d45695cf6ec0d98129459ca2ef66",
+        "xy": "21b18be4a9ed410601e59bcb8e80fc8e2512d00c2f5a553a5ce340f7d967e8f4",
+        "yx": "21b18be4a9ed410601e59bcb8e80fc8e2512d00c2f5a553a5ce340f7d967e8f4"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 1.374792,
+          "samples_ms": [
+            2.35025,
+            0.653125,
+            2.006959,
+            0.742625,
+            2.436792,
+            0.61125
+          ],
+          "max_abs_errors": [
+            7.963717262804426e-05,
+            1.5740992239443585e-05
+          ]
+        },
+        "grouped": {
+          "median_ms": 2.276896,
+          "samples_ms": [
+            1.829625,
+            3.443333,
+            2.450625,
+            2.103167,
+            1.800583,
+            3.635334
+          ],
+          "max_abs_errors": [
+            5.3672081223865575e-09,
+            5.366018740460277e-09
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        2.4135089482513195e-09,
+        4.1013362813591137e-05,
+        1.3703702279599383e-05
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 103.1202505,
+          "samples_ms": [
+            100.124917,
+            101.728459,
+            98.666334,
+            104.512042,
+            107.532334,
+            107.691
+          ],
+          "max_abs_errors": [
+            2.4135089482513195e-09,
+            3.009497840344988e-05,
+            4.9238802603213117e-05
+          ]
+        },
+        "grouped": {
+          "median_ms": 107.6354375,
+          "samples_ms": [
+            105.653375,
+            107.107667,
+            102.220666,
+            108.163208,
+            113.101083,
+            112.027333
+          ],
+          "max_abs_errors": [
+            2.4135089482513195e-09,
+            5.3672081223865575e-09,
+            5.366018740460277e-09
+          ]
+        }
+      },
+      "driver_bytes_after_case": 17547264
+    },
+    {
+      "pattern": "concentrated",
+      "n": 65536,
+      "batch": 1,
+      "max_fanin": [
+        65536,
+        65536
+      ],
+      "sha256": {
+        "x": "221f840f075095f94c3d48f8972eda3ccb7edd88b8b2f575f35ff98f18563f18",
+        "y": "c503a6371f70156a1db4ddef745475602e8e364ebedecc28e237537fed133d3d",
+        "xy": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+        "yx": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541"
+      },
+      "fixed_gradient": {
+        "native": {
+          "median_ms": 0.7538125,
+          "samples_ms": [
+            2.638584,
+            0.62825,
+            0.607666,
+            0.65975,
+            1.350417,
+            0.847875
+          ],
+          "max_abs_errors": [
+            5.6555900134647175e-05,
+            0.00014836487025604583
+          ]
+        },
+        "grouped": {
+          "median_ms": 2.0542915,
+          "samples_ms": [
+            1.942125,
+            4.191125,
+            1.963458,
+            2.493083,
+            1.861792,
+            2.145125
+          ],
+          "max_abs_errors": [
+            6.851240197391917e-08,
+            6.851405487395823e-08
+          ]
+        }
+      },
+      "public_max_abs_errors": [
+        8.765111747521814e-09,
+        5.631748155554561e-05,
+        2.0435483747860417e-05
+      ],
+      "exact_nearest_maps": true,
+      "full_loss": {
+        "native": {
+          "median_ms": 105.76025000000001,
+          "samples_ms": [
+            106.861959,
+            107.508917,
+            103.833292,
+            106.311625,
+            103.829042,
+            105.208875
+          ],
+          "max_abs_errors": [
+            8.765111747521814e-09,
+            9.601417497595577e-05,
+            0.00013179477900848724
+          ]
+        },
+        "grouped": {
+          "median_ms": 109.646354,
+          "samples_ms": [
+            109.712542,
+            110.390792,
+            109.362583,
+            109.580166,
+            110.700667,
+            107.99025
+          ],
+          "max_abs_errors": [
+            8.765111747521814e-09,
+            6.851240197391917e-08,
+            6.851405487395823e-08
+          ]
+        }
+      },
+      "driver_bytes_after_case": 17547264
+    }
+  ]
+}
