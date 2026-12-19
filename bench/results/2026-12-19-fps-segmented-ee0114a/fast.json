@@ -1,0 +1,315 @@
+{
+  "date_utc": "2026-12-19T14:32:15.277256+00:00",
+  "source": {
+    "commit": "ee0114a6ad0ffb008c8f27d4adc11aed5b59884f",
+    "tree": "c8db0cfb82a988cc9c0363f5650af15afb0e9322",
+    "dirty": false,
+    "sha256": {
+      "bench/bench_segmented_fps.py": "cfe0d8198016c4274256667c41360a6be0b4c4cabe548158577a25b46789f551",
+      "mps_pointops/__init__.py": "9d907654c8052fbdefee98d56baee34072de338adcbb57024ef51b67fcbc55fa",
+      "mps_pointops/_ball_query_mps.py": "d2fb88bc22ed80bcea9a17906427192777fe468b6875a5beb2cb2ff4add3e8b6",
+      "mps_pointops/_flat_fps_mps.py": "c48b7d2b191016832b2faf44c7dcf2affe3b8928ad89253592719e4daa40f7d2",
+      "mps_pointops/_flat_search_mps.py": "4fb494f3cf159c09382f510152c650115c86d8a7e89e4612547ff1911ac1002c",
+      "mps_pointops/_segmented_fps.py": "6a3bed1a43d693b99e1704aae401f37fce155b1d7cc8a49f0211da7ccdf2525f",
+      "mps_pointops/_sparse_conv_cpu.py": "161b46a983d3b9cd043cc65489803a76f7b404ee75861ac219497a878f779f09",
+      "mps_pointops/_sparse_conv_mps.py": "937f92dd989ffe6785c885ad2b5a199b5f13d52f0820e82088efaab328a9bca4",
+      "mps_pointops/_sparse_rulebook.py": "75a30a5e754ba95f3cd69ca238e6dbd0b7712c7eea0df2873fae7075135b1384",
+      "mps_pointops/_spatial_bvh.py": "c5aa3761b30ad0d42c4f5d16faafd400c61092075661beea48e7f7a9de9420a0",
+      "mps_pointops/_spatial_keys.py": "971b4c67681f52a052b99a4e875d0a201d6314d8a7429acb73722a9ffc022764",
+      "mps_pointops/_spconv_compat.py": "863408155e8d3c1322749f79f97848597d86493b77de0e4da8cb00bbea4c47db",
+      "mps_pointops/_subm_conv_mps.py": "5e00c0e54a276c8acefea676a70b016497bc0776838fe5b1233a0d43f0f56840",
+      "mps_pointops/_subm_rulebook_mps.py": "c56c36894c9249ebffad359317d3d5bfd64e2f54985983b4bfee808b9f1e7fbe",
+      "mps_pointops/chamfer.py": "ef5013c418ee23c26dfbf391952719f58903ee2ce07709e2869c6ee8f86497ee",
+      "mps_pointops/compat.py": "a74e3cd593730715bf3ac791c5282a0d68aadc4fbfd1eaa0b7b772580703dba7",
+      "mps_pointops/flat.py": "672e4e94b3280538e34a826e1cd1c770afe918e73c84d905d373959aa2321910",
+      "mps_pointops/graclus.py": "8857648594b3efe55f51c78507c2b552a51e0f73c12a0f43a50220efe35eda18",
+      "mps_pointops/grid.py": "45ba57b5dbb0f7e4ec81f397d8c4a666c59d89e1b4eb842d20b53b9f419a85dc",
+      "mps_pointops/kernels/__init__.py": "b35caca9bafe9ff2f845ae381e5b89a7e8a4b07080a424537f4aa04915464944",
+      "mps_pointops/nearest.py": "9ee04b2f74a10a0c3decccdae1b4b2050df120a7e55d613c484751c0157a6364",
+      "mps_pointops/ops.py": "ccd6e3947d6140efb35e9f7b0823ca12231cd0733e8866d7f8ff9adac20bff6f",
+      "mps_pointops/pointcept.py": "a1baf068b92bba4d6d576e8ed3acc78a4391c18b01eef3fa60d6eb67be972039",
+      "mps_pointops/pointnet2.py": "55d946e1c4bfe32755566ecf51f643b0a08df3f94317f8ee6f1e07adf685a2e7",
+      "mps_pointops/pyg.py": "6d99f8ac80d64fdb71491326f92ab8717a6be1f30e83641c07638d875ef27075",
+      "mps_pointops/pyg_grid.py": "bcc76205a5fc01ca5c253d250ad9e21dd9df69351934f5f1dcc7d2ba38e3e6b8",
+      "mps_pointops/pytorch3d.py": "c2c8be69ae72e8a22998738f83556749feeeabeabc08e57c2a1673b786ffb88f",
+      "mps_pointops/random_walk.py": "4c35556a560c880eea1ef32d9684abfaacbbf9330093283dc4fd0ec34de35b49",
+      "mps_pointops/reference.py": "ff59b7ed4a264eb055a28f9f883054cf1309c2e181014360e880a1c448e8bce7",
+      "mps_pointops/spatial.py": "804756afa02c16bc89127a8e541a3b985e549be2502dadb44833d07406993a02",
+      "mps_pointops/voxel.py": "15d8b88ecf4a7387598fdd6ca71feab352833bb120d1c569f510f7b5c9ac896a",
+      "mps_pointops/kernels/ball_query.metal": "2856fa046cbbafb71ec0cd688f071c7dc5d2280e9f04d00471241e24d6f85ba3",
+      "mps_pointops/kernels/chamfer_nn.metal": "5ee2255291d68600a3fdc7589205c08c59295f66c7f4f2973a129fa1e8a16cbc",
+      "mps_pointops/kernels/feature_knn.metal": "501f3b95c132900bd0ed919306de2154e665af5293e0cad3125307543a50ae27",
+      "mps_pointops/kernels/flat_search.metal": "28da4338f4188b96f662aca319965f033226c6d9f5963caa5aaae3dde84864fb",
+      "mps_pointops/kernels/fps.metal": "c02ac7472eb5e27548824b34dc0996c361cbd2084989ceae9b715284ae59d44a",
+      "mps_pointops/kernels/fps_flat.metal": "a69e28885395672e8186ac9819b22ccf5de3c6969714aadd9486086087fe94e3",
+      "mps_pointops/kernels/fps_multigroup.metal": "90ed78bbd50786495b60a04cae084a5829b7ae48add3758b2490d4a604fb92c3",
+      "mps_pointops/kernels/fps_segmented.metal": "796e30365ddc6c64bd65d527b64f633791f2c9af2ddf25ca71b2b8bd1035b3d7",
+      "mps_pointops/kernels/graclus.metal": "5158fa8a44a23179bc56c8b24c3e0f83c296e42b81030ead895f2cb8da14c2e3",
+      "mps_pointops/kernels/knn.metal": "21a34b07630cde064c1653985d472deab6d107844b53905d40696e14fc4d9db9",
+      "mps_pointops/kernels/nearest.metal": "115a1e04bae8e89e8cae022b61c2ca4352401fb43b11bc6fecaae06e43edeabc",
+      "mps_pointops/kernels/pointnet2.metal": "c46238511f5d36a0d3dea3bbdbe8efe571f692a5f82350ee92425ea57b6569c1",
+      "mps_pointops/kernels/sparse_conv_grad.metal": "e1c9efb58e713d25f469cb592a77b8d3c94603e9460ae6bd03a00710d87a0dcc",
+      "mps_pointops/kernels/spatial_bvh.metal": "e466dd2880136a504106c8fba7e303117a9f2cdd4924dbf5bb3f636f9875c345",
+      "mps_pointops/kernels/spatial_keys.metal": "e26bc20df349611bc7502aa7038e5692d434286600e4f454a6d273e1b6b7a8bf",
+      "mps_pointops/kernels/subm_conv.metal": "093756f5a8fae0ffb50f83923ceb27e197a97ffbdc8d2ca43c1faee29056508b",
+      "mps_pointops/kernels/subm_rulebook.metal": "e70a8792b85bf3f617056c11a6be0d472add408a507cfcbf8f4b901923221ee0",
+      "mps_pointops/kernels/voxel_pool.metal": "931aedc8cdf12fe17be82f60a005c9d6b8993661889d715154576e0ae73316e6"
+    }
+  },
+  "environment": {
+    "chip": "Apple M5 Pro",
+    "memory_bytes": 51539607552,
+    "python": "3.12.13",
+    "torch": "2.14.1",
+    "macos": "26.5.2",
+    "PYTORCH_MPS_FAST_MATH": "1",
+    "PYTORCH_ENABLE_MPS_FALLBACK": "0"
+  },
+  "method": {
+    "seed": 42,
+    "warmup": 2,
+    "repeat": 8,
+    "points": "uniform integer coordinates in [-256, 256] as float32, starting at local index 0",
+    "timing": "synchronized public MPS calls, resident inputs, alternating single/multigroup order",
+    "parity": "every output compared to the original single-group path outside timing"
+  },
+  "cases": [
+    {
+      "api": "flat",
+      "lengths": [
+        4096,
+        4096
+      ],
+      "ratio": 0.015625,
+      "input_sha256": "021af5059b1471dad7ad9d52a885d6aa5a6e42185a222052034545ae89278a7c",
+      "output_sha256": "628dc672676b0bdf10dcf3bc8bc3f31b911dceb4002a9f511fc6d43660710a82",
+      "output_count": 128,
+      "index_mismatches": 0,
+      "samples_ms": {
+        "single": [
+          1.348542,
+          1.817125,
+          1.214459,
+          2.068958,
+          1.39925,
+          1.32625,
+          1.587792,
+          1.199
+        ],
+        "multigroup": [
+          1.625792,
+          2.254708,
+          1.784916,
+          1.886833,
+          1.717083,
+          2.268959,
+          1.707041,
+          1.589625
+        ]
+      },
+      "median_ms": {
+        "single": 1.373896,
+        "multigroup": 1.7509994999999998
+      },
+      "speedup": 0.784635289730237
+    },
+    {
+      "api": "flat",
+      "lengths": [
+        1000,
+        80000
+      ],
+      "ratio": 0.001953125,
+      "input_sha256": "dd49e948e3e9c3dcc59628396b9a30397c8c6144828678355d7f2ebaf35c3586",
+      "output_sha256": "f703f3bf1b8f53c6df259b8d874df50af91bb6f4145232ac8ec284bcf862760b",
+      "output_count": 159,
+      "index_mismatches": 0,
+      "samples_ms": {
+        "single": [
+          5.055875,
+          5.082084,
+          5.002041,
+          5.09775,
+          5.125583,
+          4.984792,
+          4.981542,
+          5.161708
+        ],
+        "multigroup": [
+          3.4715,
+          2.477083,
+          2.761791,
+          2.821583,
+          2.951959,
+          2.730333,
+          2.918375,
+          2.777208
+        ]
+      },
+      "median_ms": {
+        "single": 5.0689795,
+        "multigroup": 2.7993955
+      },
+      "speedup": 1.8107407474220774
+    },
+    {
+      "api": "flat",
+      "lengths": [
+        0,
+        500000,
+        1024,
+        0,
+        8192
+      ],
+      "ratio": 0.0009765625,
+      "input_sha256": "0244898f95ae72edb51d424006181e4986496e15d2cdfba5e7c2ef9ab51f2cda",
+      "output_sha256": "9a6565ff04dee6f99979ed2c2c74489aafec0c9f4d453f72f2d7f837d62ea0ca",
+      "output_count": 498,
+      "index_mismatches": 0,
+      "samples_ms": {
+        "single": [
+          116.114917,
+          114.966875,
+          115.176791,
+          114.4315,
+          114.993958,
+          114.94125,
+          115.152625,
+          113.259958
+        ],
+        "multigroup": [
+          18.740084,
+          19.429166,
+          19.148958,
+          19.94775,
+          20.139584,
+          18.413542,
+          17.913375,
+          18.824791
+        ]
+      },
+      "median_ms": {
+        "single": 114.9804165,
+        "multigroup": 18.9868745
+      },
+      "speedup": 6.055784299833024
+    },
+    {
+      "api": "flat",
+      "lengths": [
+        250000,
+        250000
+      ],
+      "ratio": 0.0009765625,
+      "input_sha256": "9eff320f71bd04f378b0758305312931d51759c1f5f9e1d3800a16d226e3d865",
+      "output_sha256": "377788ce79fdbb6c8d5e79960ac5f1aed2a4525ba9528baad35956daa3546ed2",
+      "output_count": 490,
+      "index_mismatches": 0,
+      "samples_ms": {
+        "single": [
+          29.320209,
+          28.507125,
+          29.307917,
+          30.15875,
+          28.862291,
+          29.334042,
+          30.173708,
+          29.543917
+        ],
+        "multigroup": [
+          10.273375,
+          9.407333,
+          10.122542,
+          9.741583,
+          10.67375,
+          9.579166,
+          10.306792,
+          10.132459
+        ]
+      },
+      "median_ms": {
+        "single": 29.3271255,
+        "multigroup": 10.1275005
+      },
+      "speedup": 2.8957910690796806
+    },
+    {
+      "api": "dense",
+      "lengths": [
+        4096,
+        4096
+      ],
+      "npoint": 64,
+      "input_sha256": "021af5059b1471dad7ad9d52a885d6aa5a6e42185a222052034545ae89278a7c",
+      "output_sha256": "6df5aea34798eec1279082ddfaa1c13fb214090f820336de3a5f3fdb93440b85",
+      "output_count": 128,
+      "index_mismatches": 0,
+      "samples_ms": {
+        "single": [
+          0.21875,
+          0.234333,
+          0.261833,
+          0.231125,
+          0.243708,
+          0.209,
+          0.218875,
+          0.221375
+        ],
+        "multigroup": [
+          1.058833,
+          2.40025,
+          1.194583,
+          1.677583,
+          1.060292,
+          1.959583,
+          1.095333,
+          1.045458
+        ]
+      },
+      "median_ms": {
+        "single": 0.22625,
+        "multigroup": 1.144958
+      },
+      "speedup": 0.19760550168652477
+    },
+    {
+      "api": "dense",
+      "lengths": [
+        250000,
+        250000
+      ],
+      "npoint": 256,
+      "input_sha256": "9eff320f71bd04f378b0758305312931d51759c1f5f9e1d3800a16d226e3d865",
+      "output_sha256": "721cef49dad68bb6936839fd3487ff2fd0defe084f30909a1a21bd326219a97c",
+      "output_count": 512,
+      "index_mismatches": 0,
+      "samples_ms": {
+        "single": [
+          26.67325,
+          27.351208,
+          27.062833,
+          27.347166,
+          27.029208,
+          27.060333,
+          26.984875,
+          27.432584
+        ],
+        "multigroup": [
+          9.892958,
+          10.05975,
+          9.749417,
+          10.064625,
+          9.772708,
+          9.936708,
+          9.971542,
+          9.981167
+        ]
+      },
+      "median_ms": {
+        "single": 27.061583,
+        "multigroup": 9.954125
+      },
+      "speedup": 2.7186300151947056
+    }
+  ]
+}

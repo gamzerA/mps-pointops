@@ -70,3 +70,27 @@ of input points and the exact result comparison are outside the timer.
 It records raw timings, the measured commit, source tree and file digests,
 input and output hashes, and environment. Compare workloads separately.
 No device-wide performance policy follows from a single benchmark run.
+
+## Physical M5 Pro study, December 19, 2026
+
+[Safe](../bench/results/2026-12-19-fps-segmented-ee0114a/safe.json)
+and [Fast](../bench/results/2026-12-19-fps-segmented-ee0114a/fast.json)
+ran on torch 2.14.1 with fallback disabled, clean commit
+`ee0114a6ad0ffb008c8f27d4adc11aed5b59884f`. The table gives synchronized
+median times in ms for single / multigroup with resident inputs, alternating
+call order, two warmups and eight timed pairs. Indices matched for every
+pair. The fixtures use synthetic integer coordinates stored as float32.
+
+| API | Cloud sizes | Total samples | Safe (ms) | Fast (ms) |
+| --- | --- | ---: | ---: | ---: |
+| flat | 4096, 4096 | 128 | 1.441 / 2.397 | 1.374 / 1.751 |
+| flat | 1000, 80000 | 159 | 5.486 / 3.355 | 5.069 / 2.799 |
+| flat | 0, 500000, 1024, 0, 8192 | 498 | 113.967 / 18.953 | 114.980 / 18.987 |
+| flat | 250000, 250000 | 490 | 29.807 / 10.226 | 29.327 / 10.128 |
+| dense | 4096, 4096 | 128 | 0.232 / 1.126 | 0.226 / 1.145 |
+| dense | 250000, 250000 | 512 | 27.135 / 9.741 | 27.062 / 9.954 |
+
+The two 4,096-point clouds favored single-group execution in both APIs.
+Larger fixtures favored splitting. The measured change depends on both cloud
+length and sample count. Keep automatic routing unchanged until more input
+distributions and hardware are tested.
