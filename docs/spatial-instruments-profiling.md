@@ -15,7 +15,7 @@ and explicit revalidation; the old records are never rewritten.
 
 To inspect the archived metadata without launching GPU work, use
 `archived_cases()`. For a strict replay, use a separate checkout of
-`8932fca29456bd38690f072b0979feabec6de2d0`. The newer flat pointer checks
+tag `v1.0.0` (commit `ac3789ceaa341f9801658409203a70214327f8bf`). The newer flat pointer checks
 change the measured implementation. The replay entry point still rejects
 changed files before dispatch. The test-only text fixture stores the exact
 historical wrapper bytes from `62fcc0f2` for offline verification.
