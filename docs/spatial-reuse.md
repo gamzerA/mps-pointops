@@ -81,11 +81,40 @@ milliseconds. Both numbers are independently measured three-trial medians.
 
 BVH had the lowest total median on the uniform runs. With the mixed cloud
 it had the lowest total at R=1 and 3. Both CPU configurations had a lower
-total median at R=6 and 7. Values at R=4 and 5 remain unmeasured. The
+total median at R=6 and 7. A second run below fills R=4 and 5. The
 smallest warm median in every row came from cKDTree with all workers.
 The 2.03 ms difference between scan and BVH at mixed R=1 deserves more
 repetitions before drawing any conclusion. These resident-input results
 do not cover transfers, arbitrary distributions or other devices.
+
+### Five-trial follow-up on the mixed cloud
+
+The [follow-up](../bench/results/2026-12-19-apple-m5-pro-spatial-reuse-mixed-followup.json)
+used clean commit `7b873f6ec109ff316dedcea94a4aa934be7d1b3d`. All measured
+source hashes, reference coordinates and the first seven query hashes match
+the first run. Changing the maximum R moves the warm batch from the eighth to
+the seventh batch. Keep these medians separate from the three-trial results.
+
+| R | MPS scan | MPS BVH | cKDTree, 1 worker | cKDTree, workers=-1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 214.030 / 70.927 | 194.980 / 59.426 | 305.914 / 17.825 | 277.818 / 2.394 |
+| 4 | 285.074 / 70.334 | 254.829 / 59.266 | 306.269 / 15.638 | 260.611 / 2.432 |
+| 5 | 359.273 / 71.938 | 321.379 / 60.017 | 346.010 / 16.397 | 274.522 / 2.587 |
+| 6 | 427.396 / 72.150 | 384.676 / 59.341 | 340.664 / 15.627 | 266.204 / 2.655 |
+
+The lowest build-inclusive median shifted from BVH to all-worker cKDTree
+between R=4 and R=5. At R=4, BVH was faster in four of five paired trials.
+The median gap was 5.782 ms (2.2% of the CPU median). At R=5, cKDTree was
+faster in all five. The R=4 ordering varied across trials, so these results
+alone cannot justify an automatic dispatch threshold. All MPS indices and
+distances agreed. The CPU slot differences including the warm call (8, 16,
+20 and 31) match the per-batch counts from the tie replay below.
+
+```bash
+PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=0 \
+  python bench/bench_spatial_reuse.py --distribution mixed --reuse 3 4 5 6 \
+  --repeats 5 --output ../reuse-mixed-followup.json
+```
 
 ### Exact ties on the mixed cloud
 
