@@ -7,7 +7,7 @@ a separate process and write results outside the source tree. For example,
 export PYTORCH_ENABLE_MPS_FALLBACK=0
 export PYTORCH_MPS_FAST_MATH=0
 python bench/bench_fps_production.py --require-clean --output ../fps-safe.json
-python bench/bench_flat_public.py --require-clean --output ../flat-safe.json
+python bench/bench_flat_public.py --warmups 5 --repeats 20 --require-clean --output ../flat-safe.json
 python bench/bench_feature_knn.py --require-clean --output ../feature-safe.json
 python bench/check_evidence.py ../fps-safe.json ../flat-safe.json ../feature-safe.json > ../safe.md
 python bench/check_evidence.py ../fps-safe.json ../flat-safe.json ../feature-safe.json --check-table ../safe.md

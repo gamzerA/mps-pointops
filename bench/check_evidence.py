@@ -52,6 +52,33 @@ def check_legacy_hashes(manifest, src):
             "conflicting file hashes")
 
 
+def check_runtime(kind, legacy, env):
+    fields = {"python": "python", "torch": "torch"}
+    if kind == "feature_knn":
+        fields["device"] = "device"
+    else:
+        fields["macos"] = "macos"
+        # On older PyTorch, get_name is absent and the capture uses the CPU ISA.
+        if env["device"] != "arm64" and legacy["chip"] != "unavailable":
+            fields["chip"] = "device"
+    if kind == "fps_production":
+        fields["pytorch_mps_fast_math"] = "fast_math"
+    else:
+        fields.update(mps_fast_math="fast_math", mps_fallback="fallback")
+    for field, key in fields.items():
+        require(legacy[field] == env[key], f"conflicting {kind} {field}")
+
+
+def flat_label(case, op):
+    n = case["n"]
+    if op == "fps":
+        require(case["fps_ratio"] == 1 / 64, "unexpected FPS ratio")
+        return f"flat fps N={n}, ratio=1/64"
+    q = case["queries"]
+    require(q == (3 * n // 128) + (n // 128), "unexpected flat query count")
+    return f"flat {op} N={n}, Q={q}"
+
+
 def rows(report, root=ROOT):
     meta = report["provenance"]
     require(meta["schema"] == "mps-pointops/benchmark-v2", "unknown schema")
@@ -62,6 +89,7 @@ def rows(report, root=ROOT):
     require(env["device"] and env["macos"] and env["torch"] and env["python"]
             and env["cpu_threads"] > 0, "incomplete runtime")
     verify_source(src, root)
+    check_runtime(kind, report if kind == "flat_public" else report["environment"], env)
     fps = kind == "fps_production"
     records = report["results" if fps else "cases"]
     repeats = args["repeat" if fps else "repeats"]
@@ -76,6 +104,8 @@ def rows(report, root=ROOT):
             require(legacy[field + "_sha256"] == src["sha256"][name], "conflicting FPS source")
     elif kind == "flat_public":
         check_legacy_hashes(report["source_sha256"], src)
+        require(all(report[key] == args[key] for key in ("warmups", "repeats")),
+                "conflicting flat trial counts")
         require((report["source_commit"], report["source_dirty"], report["mps_fast_math"]) ==
                 (src["commit"], False, env["fast_math"]), "conflicting flat metadata")
     else:
@@ -97,14 +127,19 @@ def rows(report, root=ROOT):
             require(math.isclose(a/b, case["speedup"], rel_tol=1e-12), "wrong speedup")
             yield f"FPS N={case['N']}, S={case['npoint']}", "single", a, "multigroup", b
         elif kind == "flat_public":
+            require(case["batch_ids"] == [0, 2] and case["batch_size"] == 3
+                    and case["seed"] == 7102 + case["n"] and case["knn_k"] == 16
+                    and case["radius"] == 2.0 and case["max_num_neighbors"] == 16,
+                    "unexpected flat configuration")
             for op in ("fps", "knn", "radius"):
                 require(case["exact_cpu_mps_parity"][op] is True, f"flat {op} mismatch")
                 a, b = [median(t["samples_ms"], t["median_ms"], repeats)
                         for t in (case["timings"]["cpu"][op], case["timings"]["mps"][op])]
-                yield f"flat {op} N={case['n']}, Q={case['queries']}", "CPU", a, "MPS", b
+                yield flat_label(case, op), "CPU", a, "MPS", b
         else:
             dense = case["kind"] == "dense"
-            require(case["queries"] == args["queries" if dense else "flat_queries"]
+            require(case["seed"] == args["seed"] + case["dimension"] and case["batch"] == 1
+                    and case["queries"] == args["queries" if dense else "flat_queries"]
                     and case["references"] == args["references"] and case["k"] == args["k"],
                     "feature shape")
             label = (f"{case['kind']} D={case['dimension']}, Q={case['queries']}, "

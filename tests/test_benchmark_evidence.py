@@ -47,6 +47,36 @@ def test_cwd_and_source_pinning(checker, tmp_path, monkeypatch):
         check.verify_source(snapshot, root)
 
 
+@pytest.mark.parametrize("kind,field", [
+    ("feature_knn", "mps_fallback"), ("feature_knn", "device"),
+    ("flat_public", "mps_fast_math"), ("flat_public", "chip"),
+    ("fps_production", "pytorch_mps_fast_math"),
+])
+def test_conflicting_runtime(checker, kind, field):
+    import json
+    folder = Path(__file__).resolve().parents[1] / "bench/results/2026-12-19-m5pro-2b9c1f8"
+    record = json.loads((folder / f"{kind}-safe.json").read_bytes())
+    check = checker[1].check_runtime
+    legacy = record if kind == "flat_public" else record["environment"]
+    runtime = record["provenance"]["runtime"]
+    check(kind, legacy, runtime)
+    legacy[field] = "changed"
+    with pytest.raises(ValueError, match=field):
+        check(kind, legacy, runtime)
+
+
+def test_flat_sampling_and_query_shapes(checker):
+    _, check = checker
+    case = {"n": 1024, "fps_ratio": 1 / 64, "queries": 32}
+    assert check.flat_label(case, "fps") == "flat fps N=1024, ratio=1/64"
+    for op in ("knn", "radius"):
+        assert check.flat_label(case, op) == f"flat {op} N=1024, Q=32"
+    with pytest.raises(ValueError, match="FPS ratio"):
+        check.flat_label(dict(case, fps_ratio=1 / 32), "fps")
+    with pytest.raises(ValueError, match="query count"):
+        check.flat_label(dict(case, queries=16), "knn")
+
+
 def test_tensor_hash_accounts_for_shape_and_order(checker):
     evidence, _ = checker
     a = torch.arange(6)
