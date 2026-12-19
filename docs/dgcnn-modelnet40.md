@@ -24,6 +24,33 @@ same SHA-256. The CPU and MPS classifiers share 173 classification errors.
 The logits differ. This result establishes agreement for the predicted
 classes of this checkpoint and test split only.
 
+## Safe Math replay of the largest logit gap
+
+An [additional full run](parity/dgcnn-modelnet40-m5-pro-safe-replay.json)
+at `e07c500a022b1cbedfb464a34001e7d577275724` reproduced the Safe Math
+predictions and maximum gap. For each shape we took the largest absolute
+difference over 40 logits. Across 2,468 shapes, the median was
+`1.93389e-6` and the 99th percentile was `0.0483002`. The largest gap
+occurred at zero-based row 273 in the batch starting at row 272.
+
+The harness reran that batch and recorded the neighbor IDs selected at
+each graph rebuild. For row 273 the two measures distinguish reordered
+slots from changes to the selected set.
+
+| EdgeConv stage | Feature dimension | Differing ordered slots / 20,480 | Queries with different neighbor sets / 1,024 |
+| ---: | ---: | ---: | ---: |
+| 1 | 3 | 1 | 1 |
+| 2 | 64 | 83 | 7 |
+| 3 | 64 | 303 | 14 |
+| 4 | 128 | 894 | 56 |
+
+Supplying the CPU neighbor lists at all four MPS stages reduced this
+row's maximum absolute logit gap from `0.141080` to `4.52995e-6`.
+CPU, MPS and the forced-graph replay all predicted class 14. This
+intervention changes the entire sequence of graph rebuilds. It leaves
+the cause of the first different neighbor and the contribution of each
+stage unresolved. This replay covers one selected row in Safe Math only.
+
 ## Inputs and provenance
 
 The [checkpoint](https://github.com/WangYueFt/dgcnn/blob/f765b469a67730658ba554e97dc11723a7bab628/pytorch/pretrained/model.1024.t7)
