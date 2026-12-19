@@ -32,6 +32,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from bench.evidence import Capture, input_hash  # noqa: E402
 from mps_pointops import flat  # noqa: E402
 
 
@@ -102,6 +103,7 @@ def main() -> None:
     parser.add_argument("--warmups", type=int, default=3)
     parser.add_argument("--repeats", type=int, default=10)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--require-clean", action="store_true", help="require clean Git and explicit MPS flags")
     args = parser.parse_args()
     if os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") != "0":
         raise RuntimeError("set PYTORCH_ENABLE_MPS_FALLBACK=0 before launching")
@@ -112,9 +114,11 @@ def main() -> None:
     if args.warmups < 0 or args.repeats < 1:
         raise ValueError("warmups must be nonnegative and repeats positive")
 
+    capture = Capture(__file__, args, torch, "flat_public")
     cases = []
     for n in args.sizes:
         cpu = _fixture(n)
+        input_sha256 = input_hash(*cpu)
         mps = tuple(value.to("mps") for value in cpu)
         configs = {"cpu": cpu, "mps": mps}
         calls = {}
@@ -143,6 +147,7 @@ def main() -> None:
                     calls[device][operation], device, args.warmups, args.repeats
                 )
         cases.append({
+            "seed": 7102 + n, "input_sha256": input_sha256,
             "n": n, "queries": len(cpu[1]),
             "batch_ids": [0, 2], "batch_size": 3,
             "fps_ratio": 1 / 64, "knn_k": 16,
@@ -153,8 +158,8 @@ def main() -> None:
     memory_bytes = _command("sysctl", "-n", "hw.memsize")
     result = {
         "date_utc": datetime.now(timezone.utc).isoformat(),
-        "source_commit": _command("git", "rev-parse", "HEAD"),
-        "source_dirty": bool(_command("git", "status", "--porcelain")),
+        "source_commit": capture.source["commit"],
+        "source_dirty": capture.source["dirty"],
         "source_sha256": _sources(),
         "chip": _command("sysctl", "-n", "machdep.cpu.brand_string"),
         "memory_gib": round(int(memory_bytes) / 2**30, 2) if memory_bytes.isdigit() else None,
@@ -167,8 +172,7 @@ def main() -> None:
         "timing_scope": "public API; preloaded tensors; synchronized host wall time",
         "cases": cases,
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    capture.finish(result)
     print(json.dumps({"output": str(args.output), "cases": cases}, indent=2))
 
 

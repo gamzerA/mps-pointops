@@ -21,7 +21,6 @@ import json
 import os
 import platform
 import statistics
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -30,16 +29,12 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from bench.evidence import Capture, input_hash  # noqa: E402
 from mps_pointops import flat, knn  # noqa: E402
 
 
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _head() -> str | None:
-    result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
-    return result.stdout.strip() if result.returncode == 0 else None
 
 
 def _timed(call, *, device: str, warmups: int, repeats: int) -> dict:
@@ -69,6 +64,7 @@ def main() -> None:
     parser.add_argument("--references", type=int, default=1024)
     parser.add_argument("--k", type=int, default=20)
     parser.add_argument("--seed", type=int, default=1601)
+    parser.add_argument("--require-clean", action="store_true", help="require clean Git and explicit MPS flags")
     args = parser.parse_args()
     if not torch.backends.mps.is_available():
         parser.error("MPS is unavailable")
@@ -79,6 +75,7 @@ def main() -> None:
     if args.flat_queries > args.queries:
         parser.error("flat-queries must not exceed queries")
 
+    capture = Capture(__file__, args, torch, "feature_knn")
     files = [
         "bench/bench_feature_knn.py", "mps_pointops/kernels/feature_knn.metal",
         "mps_pointops/ops.py", "mps_pointops/flat.py",
@@ -90,7 +87,7 @@ def main() -> None:
             "python": platform.python_version(), "torch": torch.__version__,
             "mps_fast_math": os.getenv("PYTORCH_MPS_FAST_MATH", "0"),
             "mps_fallback": os.getenv("PYTORCH_ENABLE_MPS_FALLBACK", "unset"),
-            "git_head": _head(),
+            "git_head": capture.source["commit"],
         },
         "method": {
             "warmups": args.warmups, "repeats": args.repeats,
@@ -123,6 +120,7 @@ def main() -> None:
                 index_mismatches = int((cpu_result != mps_result.cpu()).sum().item())
                 distance_error = None
             case = {
+                "seed": args.seed + dim, "input_sha256": input_hash(x_cpu, q_cpu[:, :query_count]),
                 "kind": kind, "batch": 1, "queries": query_count,
                 "references": args.references, "dimension": dim, "k": args.k,
                 "cpu_mps_index_mismatches": index_mismatches,
@@ -151,8 +149,7 @@ def main() -> None:
                 f"native MPS {case['mps']['median_ms']:.3f} ms{baseline}; "
                 f"index mismatches {index_mismatches}", flush=True,
             )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(results, indent=2) + "\n")
+    capture.finish(results)
 
 
 if __name__ == "__main__":
