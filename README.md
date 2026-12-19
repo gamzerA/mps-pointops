@@ -367,25 +367,26 @@ keep the original single-threadgroup path by default; callers can compare
 
 The earlier [size sweep](bench/results/2026-10-01-apple-m5-pro-fps-multigroup.md)
 found a crossover between 32,768 and 65,536 points on this M5 Pro. The 500,000
-point automatic cutoff is deliberately above that measured crossover. A
-[production-kernel spot check](bench/results/2026-10-01-apple-m5-pro-fps-production.json)
-at 1,024 samples measured:
+point automatic cutoff is deliberately above that measured crossover. The
+[clean M5 Pro rerun](bench/results/2026-12-19-m5pro-2b9c1f8/timings.md)
+used PyTorch 2.14.1, 1,024 samples, seed 42, three warmups and five paired
+iterations per size. Inputs were preloaded standard-normal float32 points.
+The synchronized medians include host dispatch. Every paired index matched.
 
-- 500,000 points: **193.08 → 29.37 ms** (6.57× faster).
-- 1,000,000 points: **421.69 → 49.39 ms** (8.54× faster).
+| Points | Math | Single (ms) | Multi (ms) | Speedup |
+| ---: | --- | ---: | ---: | ---: |
+| 500,000 | Safe | 225.062 | 37.689 | 5.97× |
+| 1,000,000 | Safe | 525.405 | 67.802 | 7.75× |
+| 500,000 | Fast | 224.519 | 37.750 | 5.95× |
+| 1,000,000 | Fast | 515.043 | 68.116 | 7.56× |
 
-Output indices matched in every paired iteration. The JSON records capture
-commit `27cdbe9` with `dirty=true`; that commit does not resolve in this
-checkout, so the commit alone cannot reconstruct the measured tree. Its
-benchmark script and both FPS shader SHA-256 values match the current files.
-The recorded `ops.py` hash matches the merged [large-cloud FPS commit](https://github.com/gamzerA/mps-pointops/commit/c644ee8b9e0e73a3aa4c0d44778dfceacb17051b),
-but not current `main`: a later feature-space kNN change modified `ops.py`
-without changing its FPS dispatch. The JSON provenance fields were not
-rewritten after the merge. These timings include
-host dispatch overhead and are bracketed by `torch.mps.synchronize()`; they
-do not establish a crossover on other Apple GPUs. This FPS spot check uses
-standard-normal points, while the 20k–100k chart uses synthetic sphere-shell
-points, so the two timing sets should be read separately.
+[Safe](bench/results/2026-12-19-m5pro-2b9c1f8/fps_production-safe.json)
+and [Fast](bench/results/2026-12-19-m5pro-2b9c1f8/fps_production-fast.json)
+reports pin the measured source at `2b9c1f85c96e`. The
+[October spot check](bench/results/2026-10-01-apple-m5-pro-fps-production.json)
+remains unchanged. It recorded `dirty=true` at an unresolved commit
+`27cdbe9`. The older 20k–100k chart uses sphere-shell inputs. Compare
+like distributions and devices before inferring a crossover.
 
 ### Correctness checks
 
@@ -568,7 +569,7 @@ offset range. Very uneven batch sizes can still leave a long-running group;
 splitting one FPS sequence across groups would need synchronization after each
 selected point and remains a performance task.
 
-The public flat FPS, kNN, and radius calls were measured on one physical
+The October 2 public flat FPS, kNN, and radius calls were measured on one physical
 **Apple M5 Pro (48 GiB, macOS 26.5.2, PyTorch 2.14.1)** with 1,024 or 4,096
 randomly ordered dyadic 3D reference points across uneven batches, 32 or 128
 queries, `k=16`, and 16-neighbor radius limits. CPU/MPS outputs matched
@@ -589,7 +590,11 @@ and [Fast raw samples](bench/results/2026-10-02-apple-m5-pro-flat-public-fast.js
 record source commit `584f4580b2ff899d2e73e4a2dcdaf0bf490912be`, file hashes,
 environment, and timing spread. Only the 4,096-point kNN fixture beat the
 tested CPU reference in both modes; the measurements do not establish a
-general flat API speedup.
+general flat API speedup. A [December 19 repeat](bench/results/2026-12-19-m5pro-2b9c1f8/timings.md)
+on the same chip model found lower MPS medians for all three 4,096-point
+fixtures in both modes. CPU retained the lead on the 1,024-point fixtures.
+The difference across runs is a reason to repeat small-workload timings.
+See the [recording and validation guide](docs/benchmark-evidence.md).
 
 The shim follows the `fps`, `knn`, `radius`, `nearest`, `grid_cluster`,
 `graclus_cluster`, and `random_walk` call signatures of
@@ -1043,7 +1048,8 @@ original implementation.
 - [x] Large-cloud FPS for a single cloud (batch 1): a multi-threadgroup kernel,
       chosen automatically from 500,000 points on a validated GPU or with
       `strategy="multigroup"` (#8). On an M5 Pro, 1,024 samples from 1,000,000
-      points went from 421.69 ms to 49.39 ms with identical indices.
+      points took 525.405 ms with one group and 67.802 ms with multiple
+      groups in the Safe Math rerun, with identical indices.
 
 ### Phase 1 follow-ups (after 0.4.0)
 

@@ -35,3 +35,16 @@ pinned code and compare input digests when reproducing a measurement.
 The October 1 FPS report remains a historical, dirty-tree observation. Keep
 it unchanged. A later run and its generated report need their own filenames,
 measured commit and input hashes.
+
+## December 19, 2026 reference run
+
+The [generated table](../bench/results/2026-12-19-m5pro-2b9c1f8/timings.md)
+covers six M5 Pro reports. FPS used three warmups and five paired iterations.
+Flat used five warmups and twenty repeats. Feature kNN used four warmups and
+twenty repeats. Both math modes used the same input digests for the matching
+fixtures. Regenerate from a checkout containing the measured commit.
+
+```sh
+dir=bench/results/2026-12-19-m5pro-2b9c1f8
+python bench/check_evidence.py "$dir"/*.json --check-table "$dir/timings.md"
+```
