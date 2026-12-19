@@ -106,7 +106,7 @@ def main():
             "torch": str(torch.__version__), "mps_fast_math": fast, "mps_fallback": "0",
         },
         "parameters": {k: v for k, v in vars(args).items() if k != "output"},
-        "method": "Rotate synchronized resident calls. Includes allocation and reference packing.",
+        "method": "Rotate synchronized resident calls. Includes output and workspace allocations.",
         "cases": [],
     }
     for n in args.sizes:

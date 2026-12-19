@@ -22,7 +22,7 @@ def tiled_knn(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
 
     Return Euclidean distances and local int64 indices of shape (B, M, k),
     ordered by float32 squared distance then reference index. This forward-only
-    path packs references by feature and does not form a pairwise cost matrix.
+    path reads four features at a time without forming a pairwise cost matrix.
     The public mps_pointops.knn keeps its existing CPU and Metal kernels.
     """
     if query.ndim != 3 or query.shape[-1] not in (64, 128):
@@ -37,7 +37,7 @@ def tiled_knn(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
         raise ValueError("tiled_knn requires query and ref on the same MPS device")
     if query.dtype != torch.float32 or ref.dtype != torch.float32:
         raise TypeError("tiled_knn requires float32 inputs")
-    rows = 4 if k <= 32 else 2
+    rows = 2 if k <= 32 else 1
     pages = (k + 31) // 32
     groups = (m + rows - 1) // rows
     if max(batch, n, groups * 32) >= 2**32:
@@ -46,7 +46,7 @@ def tiled_knn(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
     indices = torch.empty_like(distances, dtype=torch.long)
     if batch and m and k:
         _library(rows, pages).feature_knn_tiled(
-            query.contiguous(), ref.transpose(1, 2).contiguous(),
+            query.contiguous(), ref.contiguous(),
             distances, indices, m, n, k, dim,
             threads=(groups * 32, batch), group_size=(32, 1),
         )

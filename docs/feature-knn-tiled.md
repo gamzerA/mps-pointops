@@ -15,10 +15,11 @@ distances and int64 local indices of shape `[B,M,k]`. It uses the
 [direct feature search contract](feature-knn.md), including exact ties by
 lowest reference index and Safe Math padding of invalid candidates.
 
-The kernel packs references in `[B,D,N]` order for consecutive lane reads.
-This can require `4*B*N*D` additional bytes per call. One SIMD group computes
-four query rows for k up to 32 and two for larger k. Each reference feature
-load contributes to all active rows in the tile. Each lane accumulates
+The kernel reads groups of four features directly from `[B,N,D]` using
+scalar-aligned `packed_float4` loads. Only noncontiguous inputs require a
+contiguous copy. One SIMD group computes two query rows for k up to 32 and
+one for larger k. Each reference feature load contributes to all active
+rows in the tile. Each lane accumulates
 coordinate differences in increasing dimension order with FP contraction
 disabled. It ranks the squared distances before applying the square root.
 
@@ -48,5 +49,5 @@ The benchmark requires exact agreement with the existing direct Metal
 outputs on its seeded fixtures. It reports differences from MPS
 `cdist+topk` separately because that path can use another distance
 expression. It rotates the order of synchronized resident calls, includes
-packing and output allocation, and excludes initial compilation and input
+workspace and output allocation, and excludes initial compilation and input
 transfer. No performance threshold or automatic selection is implied.

@@ -65,6 +65,20 @@ def test_tiled_matches_direct_and_cpu_across_pages(dim, k):
 
 
 @MPS
+@pytest.mark.parametrize("dim", [64, 128])
+def test_tiled_scalar_aligned_contiguous_views(dim):
+    # Scalar storage offsets survive contiguous() and do not align to float4.
+    q = torch.arange(1 + 5 * dim, dtype=torch.float32, device="mps")[1:].view(1, 5, dim)
+    x = torch.arange(3 + 49 * dim, dtype=torch.float32, device="mps")[3:].view(1, 49, dim)
+    assert q.is_contiguous() and x.is_contiguous()
+    assert q.storage_offset() == 1 and x.storage_offset() == 3
+    d, i = tiled_knn(q, x, 17)
+    cpu_d, cpu_i = _direct_cpu(q.cpu(), x.cpu(), 17)
+    torch.testing.assert_close(i.cpu(), cpu_i, rtol=0, atol=0)
+    torch.testing.assert_close(d.cpu(), cpu_d, rtol=3e-6, atol=2e-6)
+
+
+@MPS
 def test_tiled_equal_keys_across_cutoff_and_late_replacements():
     q = torch.zeros(1, 3, 64, device="mps")
     x = torch.zeros(1, 299, 64, device="mps")

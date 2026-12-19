@@ -45,8 +45,8 @@ static inline void insert_tile(thread Candidate* best, Candidate item, uint lane
 }
 
 kernel void feature_knn_tiled(
-    device const float* query [[buffer(0)]],
-    device const float* packed_ref [[buffer(1)]],  // (B,D,N)
+    device const packed_float4* query [[buffer(0)]],
+    device const packed_float4* ref [[buffer(1)]],
     device float* out_dist [[buffer(2)]],
     device long* out_idx [[buffer(3)]],
     constant long& M [[buffer(4)]],
@@ -60,11 +60,11 @@ kernel void feature_knn_tiled(
     const uint q0 = group.x * ROWS;
     const ulong batch = group.y;
     const uint rows = min(uint(ROWS), uint(M) - q0);
-    const uint dim = uint(D);
+    const uint vectors = uint(D) / 4;
     const uint n = uint(N);
     const uint k = uint(K);
-    device const float* q = query + (batch * ulong(M) + q0) * dim;
-    device const float* x = packed_ref + batch * dim * n;
+    device const packed_float4* q = query + (batch * ulong(M) + q0) * vectors;
+    device const packed_float4* x = ref + batch * vectors * n;
     const Candidate empty = {INFINITY, UINT_MAX};
     Candidate best[ROWS][PAGES];
     for (uint r = 0; r < ROWS; ++r) {
@@ -75,15 +75,19 @@ kernel void feature_knn_tiled(
         const uint j = tile * 32 + lane;
         float d[ROWS] = {};
         if (j < n) {
-            // A coalesced feature load feeds all rows. Each running distance
-            // uses the baseline's dimension order without a horizontal sum.
-            for (uint t = 0; t < dim; ++t) {
-                const float value = x[ulong(t) * n + j];
+            // packed_float4 keeps scalar alignment for offset views. Each load
+            // feeds all rows with the baseline's dimension order, no dot().
+            device const packed_float4* point = x + ulong(j) * vectors;
+            for (uint t = 0; t < vectors; ++t) {
+                const float4 value = float4(point[t]);
                 for (uint r = 0; r < ROWS; ++r) {
                     if (r < rows) {
-                        const float delta = value - q[r * dim + t];
-                        const float term = delta * delta;
-                        d[r] = d[r] + term;
+                        const float4 delta = value - float4(q[r * vectors + t]);
+                        const float4 term = delta * delta;
+                        d[r] = d[r] + term.x;
+                        d[r] = d[r] + term.y;
+                        d[r] = d[r] + term.z;
+                        d[r] = d[r] + term.w;
                     }
                 }
             }
