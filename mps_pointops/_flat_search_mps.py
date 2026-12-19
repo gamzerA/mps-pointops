@@ -50,13 +50,20 @@ def _check_inputs(
         raise ValueError("x and y must be on the same MPS device")
     if ptr_x.ndim != 1 or ptr_y.ndim != 1 or ptr_x.shape != ptr_y.shape or not ptr_x.numel():
         raise ValueError("ptr_x and ptr_y must have the same nonempty 1-D shape")
-    for name, ptr, count in (("ptr_x", ptr_x, x.shape[0]), ("ptr_y", ptr_y, y.shape[0])):
+    pointers = (("ptr_x", ptr_x, x.shape[0]), ("ptr_y", ptr_y, y.shape[0]))
+    summaries = []
+    for name, ptr, _ in pointers:
         if ptr.dtype != torch.int64 or ptr.device != x.device:
             raise ValueError(f"{name} must be an int64 tensor on {x.device}")
-        if int(ptr[0].item()) != 0 or int(ptr[-1].item()) != count:
-            raise ValueError(f"{name} must start at 0 and end at {count}")
         lengths = ptr[1:] - ptr[:-1]
-        if bool(torch.any((lengths < 0) | (lengths > _UINT_MAX)).item()):
+        invalid = ((ptr[1:] < ptr[:-1]) | (lengths > _UINT_MAX)).any()
+        summaries.extend((ptr[0], ptr[-1], invalid))
+    # Keep validation for direct PyG calls and read six scalars together.
+    values = torch.stack(summaries).view(2, 3).cpu().tolist()
+    for (name, _, count), (first, last, invalid) in zip(pointers, values):
+        if first != 0 or last != count:
+            raise ValueError(f"{name} must start at 0 and end at {count}")
+        if invalid:
             raise ValueError(f"{name} must be nondecreasing with per-batch size <= 2**32-1")
     if y.shape[0] > _UINT_MAX:
         raise ValueError("flat query count exceeds the Metal 1-D dispatch limit")

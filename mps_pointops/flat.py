@@ -46,22 +46,45 @@ def _batch_size(value: int | None) -> int | None:
     return value
 
 
+def _batch_sizes(
+    device: torch.device, *specs: tuple[Tensor | None, int, str],
+) -> list[int]:
+    """Validate batch vectors with one small host read per MPS call."""
+    sizes = [0] * len(specs)
+    summaries = []
+    positions = []
+    for i, (batch, count, name) in enumerate(specs):
+        if batch is None:
+            continue
+        if not isinstance(batch, Tensor):
+            raise TypeError(f"{name} must be a torch.Tensor or None")
+        if batch.ndim != 1 or batch.numel() != count:
+            raise ValueError(f"{name} must have shape ({count},)")
+        if batch.device != device:
+            raise ValueError(f"{name} must be on {device}")
+        if batch.dtype not in (torch.int32, torch.int64):
+            raise TypeError(f"{name} must have an integer dtype (int32 or int64)")
+        if not count:
+            continue
+        if device.type != "mps":
+            if bool((batch[0] < 0).item()) or bool((batch[1:] < batch[:-1]).any().item()):
+                raise ValueError(f"{name} must be sorted with non-negative batch IDs")
+            sizes[i] = int(batch[-1].item()) + 1
+            continue
+        # A sorted vector is nonnegative iff its first element is nonnegative.
+        summaries.extend((batch[0], batch[-1], (batch[1:] < batch[:-1]).any()))
+        positions.append(i)
+    if summaries:
+        values = torch.stack(summaries).view(-1, 3).cpu().tolist()
+        for i, (first, last, descending) in zip(positions, values):
+            if first < 0 or descending:
+                raise ValueError(f"{specs[i][2]} must be sorted with non-negative batch IDs")
+            sizes[i] = last + 1
+    return sizes
+
+
 def _check_batch(batch: Tensor | None, count: int, device: torch.device, name: str) -> int:
-    if batch is None:
-        return 0
-    if not isinstance(batch, Tensor):
-        raise TypeError(f"{name} must be a torch.Tensor or None")
-    if batch.ndim != 1 or batch.numel() != count:
-        raise ValueError(f"{name} must have shape ({count},)")
-    if batch.device != device:
-        raise ValueError(f"{name} must be on {device}")
-    if batch.dtype not in (torch.int32, torch.int64):
-        raise TypeError(f"{name} must have an integer dtype (int32 or int64)")
-    if not count:
-        return 0
-    if bool((batch[0] < 0).item()) or bool((batch[1:] < batch[:-1]).any().item()):
-        raise ValueError(f"{name} must be sorted with non-negative batch IDs")
-    return int(batch[-1].item()) + 1
+    return _batch_sizes(device, (batch, count, name))[0]
 
 
 def _ptr_from_batch(
@@ -84,8 +107,9 @@ def _pair_ptrs(
     batch_size: int | None,
 ) -> tuple[Tensor, Tensor]:
     explicit_size = _batch_size(batch_size)
-    size_x = _check_batch(batch_x, len(x), x.device, "batch_x")
-    size_y = _check_batch(batch_y, len(y), y.device, "batch_y")
+    size_x, size_y = _batch_sizes(
+        x.device, (batch_x, len(x), "batch_x"), (batch_y, len(y), "batch_y")
+    )
     size = max(1, size_x, size_y, explicit_size or 0)
     if size > 1 and (batch_x is None or batch_y is None):
         raise ValueError("batch_x and batch_y are both required for multiple batches")
@@ -109,10 +133,6 @@ def _fps_ptr(x: Tensor, batch: Tensor | None, batch_size: int | None, ptr: Tenso
             raise TypeError("ptr must be a tensor, a sequence of integers, or None")
         if result.ndim != 1 or len(result) == 0:
             raise ValueError("ptr must be a non-empty one-dimensional offset array")
-        if int(result[0].item()) != 0 or int(result[-1].item()) != len(x):
-            raise ValueError("ptr must start at 0 and end at len(x)")
-        if bool((result[1:] < result[:-1]).any().item()):
-            raise ValueError("ptr must be non-decreasing")
         return result.contiguous()
     explicit_size = _batch_size(batch_size)
     inferred_size = _check_batch(batch, len(x), x.device, "batch")
@@ -181,7 +201,13 @@ def fps(
     sample_ratio = _ratio(ratio, x.dtype)
     offsets = _fps_ptr(x, batch, batch_size, ptr)
     offset_values = offsets.cpu().tolist()
+    # Sample-count arithmetic already needs these host offsets. Reuse the
+    # same read for explicit pointer validation, even when ratio is zero.
+    if ptr is not None and (offset_values[0] != 0 or offset_values[-1] != len(x)):
+        raise ValueError("ptr must start at 0 and end at len(x)")
     lengths = [hi - lo for lo, hi in zip(offset_values, offset_values[1:])]
+    if ptr is not None and any(n < 0 for n in lengths):
+        raise ValueError("ptr must be non-decreasing")
     counts = _sample_counts(lengths, sample_ratio, mps=x.device.type == "mps")
     output_offsets = [0]
     for count in counts:
