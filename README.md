@@ -12,7 +12,9 @@
 
 **Point-cloud operators for PyTorch on Apple Silicon.** Native Metal kernels
 run farthest point sampling, k nearest neighbors, and Ball Query on MPS.
-Version 1.0.0 freezes the documented, tested public API subset. It includes
+Version 1.0.1 preserves the public API frozen in 1.0.0. It adds
+[reproducible timing reports](docs/benchmark-evidence.md) and expands
+[Chamfer verification](docs/chamfer-upstream-ci.md). The package includes
 PointNet++ feature propagation, feature-space kNN, graph/grid interfaces, a
 bounded opt-in Pointcept PTv1 compatibility subset, and an experimental
 reusable spatial index. Chamfer has a tested squared-L2 subset and additional
@@ -45,7 +47,7 @@ kernels compile on first use.
 python -m pip install mps-pointops
 ```
 
-Version 1.0.0 includes dense SIMD Ball Query, the PyTorch3D-style Ball Query
+Version 1.0.1 includes dense SIMD Ball Query, the PyTorch3D-style Ball Query
 adapter, and the large-cloud FPS path for a single cloud. The available
 `three_nn`, `three_interpolate`, feature-space kNN, graph, voxel, and Chamfer
 interfaces have bounded input contracts. Compact voxel downsampling includes
@@ -568,6 +570,9 @@ Flat FPS uses one threadgroup per cloud and scans only that cloud's
 offset range. Very uneven batch sizes can still leave a long-running group;
 splitting one FPS sequence across groups would need synchronization after each
 selected point and remains a performance task.
+
+For synchronized validation, dispatch and compaction diagnostics, see the
+[flat stage measurements](docs/flat-stage-timings.md).
 
 The October 2 public flat FPS, kNN, and radius calls were measured on one physical
 **Apple M5 Pro (48 GiB, macOS 26.5.2, PyTorch 2.14.1)** with 1,024 or 4,096
@@ -1302,9 +1307,10 @@ For the methods and evidence study, see the
 Spatial Search on Apple Silicon* (2026). This preprint has not been peer
 reviewed.
 
+For v1.0.1, use [10.5281/zenodo.25419936](https://doi.org/10.5281/zenodo.25419936).
 For v1.0.0, cite its archived
-[version DOI (10.5281/zenodo.23107348)](https://doi.org/10.5281/zenodo.23107348). [CITATION.cff](CITATION.cff) records
-the same version and DOI. For results using v0.8.0, cite its archived
+[version DOI (10.5281/zenodo.23107348)](https://doi.org/10.5281/zenodo.23107348).
+For results using v0.8.0, cite its archived
 [version DOI (10.5281/zenodo.23092167)](https://doi.org/10.5281/zenodo.23092167). For results using v0.7.0, cite its archived
 [version DOI (10.5281/zenodo.23087369)](https://doi.org/10.5281/zenodo.23087369).
 For results using v0.6.0, cite its archived
