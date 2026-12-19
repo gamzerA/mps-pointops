@@ -106,13 +106,57 @@ def metal_search(features, k):
     return pinned.mps_knn(rows, rows, k)[1]
 
 
+def replay_batch(upstream, model, device_model, points, row, batch_size):
+    """Replay one batch with CPU neighbor indices supplied at all four MPS layers."""
+    first = row // batch_size * batch_size
+    batch = points[first:first + batch_size].permute(0, 2, 1)
+    local = row - first
+    original = upstream.knn
+    cpu_ids, mps_ids = [], []
+
+    def trace(fn, saved):
+        def search(features, k):
+            ids = fn(features, k)
+            saved.append(ids)
+            return ids
+        return search
+
+    try:
+        upstream.knn = trace(original, cpu_ids)
+        cpu = model(batch)[local]
+        upstream.knn = trace(metal_search, mps_ids)
+        mps = device_model(batch.to("mps"))[local].cpu()
+        if len(cpu_ids) != 4 or len(mps_ids) != 4:
+            raise RuntimeError("expected four graph rebuilds")
+        replay = iter(cpu_ids)
+        upstream.knn = lambda features, k: next(replay).to(features.device)
+        forced = device_model(batch.to("mps"))[local].cpu()
+    finally:
+        upstream.knn = original
+    stages = []
+    for a, b in zip(cpu_ids, mps_ids):
+        a, b = a[local], b[local].cpu()
+        changed = (a.sort().values != b.sort().values).any(dim=-1)
+        stages.append({
+            "ordered_slot_differences": int((a != b).sum()),
+            "queries_with_changed_neighbor_set": int(changed.sum()),
+        })
+    return {
+        "row_zero_based": row, "batch_start": first, "stages": stages,
+        "cpu_prediction": int(cpu.argmax()), "mps_prediction": int(mps.argmax()),
+        "mps_replay_prediction": int(forced.argmax()),
+        "max_abs_logit_difference": float((cpu - mps).abs().max()),
+        "max_abs_with_cpu_neighbors": float((cpu - forced).abs().max()),
+    }
+
+
 @torch.inference_mode()
 def evaluate(upstream, model, points, labels, batch_size):
     model.eval()
     device_model = copy.deepcopy(model).to("mps")
     original = upstream.knn
     cpu_pred, mps_pred = [], []
-    max_abs = 0.0
+    row_errors = []
     try:
         for start in range(0, len(labels), batch_size):
             batch = points[start:start + batch_size].permute(0, 2, 1)
@@ -123,7 +167,7 @@ def evaluate(upstream, model, points, labels, batch_size):
             for logits in (cpu, mps):
                 if logits.shape != (len(batch), CLASSES) or not torch.isfinite(logits).all():
                     raise RuntimeError("invalid classifier logits")
-            max_abs = max(max_abs, float((cpu - mps).abs().max()))
+            row_errors.extend((cpu - mps).abs().amax(dim=1).tolist())
             cpu_pred.extend(cpu.argmax(1).tolist())
             mps_pred.extend(mps.argmax(1).tolist())
             if (start // batch_size) % 25 == 0:
@@ -131,11 +175,15 @@ def evaluate(upstream, model, points, labels, batch_size):
     finally:
         upstream.knn = original
     disagree = np.flatnonzero(np.asarray(cpu_pred) != np.asarray(mps_pred))
+    worst = int(np.argmax(row_errors))
     return {
         "cpu": metrics(labels, cpu_pred), "mps": metrics(labels, mps_pred),
         "prediction_disagreements": int(len(disagree)),
         "disagreement_rows": disagree.tolist(),
-        "predictions_equal": not len(disagree), "max_abs_logit_difference": max_abs,
+        "predictions_equal": not len(disagree), "max_abs_logit_difference": row_errors[worst],
+        "median_row_max_abs": float(np.median(row_errors)),
+        "p99_row_max_abs": float(np.quantile(row_errors, 0.99)),
+        "worst_row_replay": replay_batch(upstream, model, device_model, points, worst, batch_size),
     }
 
 
