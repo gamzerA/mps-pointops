@@ -71,3 +71,26 @@ observations to choose a controlled experiment, and measure any performance
 change with the uninstrumented public call. Comparing equal and uneven
 layouts changes the search work as well as scheduling. Comparing the two
 ragged layouts holds the live cloud and query lengths fixed.
+
+## M5 Pro run on December 19, 2026
+
+The [Safe](../bench/results/2026-12-19-flat-stages-7a376f9/safe.json)
+and [Fast](../bench/results/2026-12-19-flat-stages-7a376f9/fast.json) reports
+pin source `7a376f9c7a381d9828b26c6490a9728b4283e05f`, torch 2.14.1,
+and the inputs for both sizes and all three layouts. All 36 operation and
+layout comparisons across both modes matched the CPU outputs exactly.
+
+For 4,096 points and 128 queries with an empty middle segment, the following
+Safe Math medians are in ms. The first two columns measure complete calls.
+The remaining columns come from separate synchronized diagnostic runs.
+
+| Operation | CPU public | MPS public | Validation | Pointer validation | Dispatch | Edge compaction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FPS | 1.574 | 1.284 | 0.435 | included in setup | 0.188 | n/a |
+| kNN | 23.184 | 2.752 | 0.980 | 0.972 | 0.195 | 0.542 |
+| Radius | 3.694 | 2.840 | 1.074 | 1.021 | 0.181 | 0.641 |
+
+The search checks took longer than dispatch in these instrumented runs.
+The next experiment should batch the scalar validation reads and compare
+unmodified public-call timing boundaries. Keep malformed-input checks and
+the global edge ordering contract in that comparison.
