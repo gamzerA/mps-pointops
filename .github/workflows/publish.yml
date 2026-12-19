@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -18,12 +19,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Verify required main checks on the tagged source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/check_release_runs.py > release-checks.json
       - name: Build and validate the release
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           python -m pip install build twine PyYAML
-          python -m unittest discover -s tools -p test_validate_release.py
+          python -m unittest discover -s tools -p 'test_*.py'
           python tools/validate_release.py --tag "$RELEASE_TAG"
           python -m build
           python -m twine check dist/*
@@ -31,7 +36,9 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: release-validation
-          path: release-validation.json
+          path: |
+            release-validation.json
+            release-checks.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v5
         with:

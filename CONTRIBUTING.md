@@ -127,8 +127,9 @@ following [Zenodo's versioning guide](https://help.zenodo.org/docs/deposit/manag
    `10.5281/zenodo.23076057`.
 2. Update the package version and `CITATION.cff` version, date, release URL,
    and reserved version DOI through a pull request. Merge only after the seven
-   required checks pass, then create the Git tag, GitHub release, and PyPI
-   distribution from the same commit.
+   required checks pass. Wait for all seven checks on the merged main
+   commit before tagging it. Create the Git tag, GitHub release and PyPI
+   distribution from that exact commit.
 3. Archive that exact tag as one source ZIP. Compare its files with the Git
    tree and verify its checksum. Set the Zenodo version, author YeYoung Lee,
    ORCID `0009-0001-8245-1803`, release
@@ -138,6 +139,14 @@ following [Zenodo's versioning guide](https://help.zenodo.org/docs/deposit/manag
 4. Confirm the public version DOI, concept DOI, uploaded ZIP checksum, and
    GitHub/PyPI release identity. Put the version DOI in the GitHub release
    notes. The README concept DOI badge stays unchanged.
+
+Before building on a published release, `tools/check_release_runs.py` checks
+that the tag checkout matches the release event commit. It checks the latest
+main push runs for both workflows on that SHA, including each required job.
+A pending, skipped, missing or failed required check blocks publication.
+The read-only check uses the workflow token and saves the run IDs next to
+the distribution hashes. If CI was still running when the release appeared,
+wait for success on that commit before retrying the publishing workflow.
 
 The required `package` CI check and the publishing workflow run the same
 offline release validator. It checks `pyproject.toml`, the package
@@ -149,7 +158,7 @@ Python 3.11 or newer in a clean build directory:
 
 ```bash
 python -m pip install build twine PyYAML
-python -m unittest discover -s tools -p test_validate_release.py
+python -m unittest discover -s tools -p 'test_*.py'
 python -m build
 python -m twine check dist/*
 python tools/validate_release.py --dist dist --output release-validation.json
