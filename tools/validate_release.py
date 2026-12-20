@@ -118,7 +118,12 @@ def validate_distributions(root: Path, dist: Path, source: dict) -> list[dict]:
                 require(matches == [contents], f"wheel: missing or stale license {name}")
             else:
                 require(files.get(name) == contents, f"sdist: missing or stale license {name}")
-    for name in ("pyproject.toml", "CITATION.cff", "README.md", "CHANGELOG.md"):
+    for name in (
+        "pyproject.toml", "CITATION.cff", "README.md", "CHANGELOG.md",
+        "tests/verify_upstream_chamfer.py",
+        "tests/verify_upstream_chamfer_extended.py",
+        "tests/verify_upstream_chamfer_nd.py",
+    ):
         require(sdist.get(name) == (root / name).read_bytes(), f"sdist: missing or stale {name}")
     return [{"file": path.name, "bytes": path.stat().st_size,
              "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}

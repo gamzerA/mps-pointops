@@ -24,6 +24,9 @@ class ReleaseGateTests(unittest.TestCase):
             "LICENSES/MIT-ball-query.txt": "MIT fixture\n",
             "README.md": "Readme fixture\n",
             "CHANGELOG.md": "Changelog fixture\n",
+            "tests/verify_upstream_chamfer.py": "# 3D\n",
+            "tests/verify_upstream_chamfer_extended.py": "# Normals\n",
+            "tests/verify_upstream_chamfer_nd.py": "# Variable dimensions\n",
         }
         for name, content in self.files.items():
             target = self.root / name
@@ -32,7 +35,8 @@ class ReleaseGateTests(unittest.TestCase):
         self.dist = self.root / "dist"
         self.dist.mkdir()
 
-    def artifacts(self, *, omit=None, stale=None, version="0.8.0"):
+    def artifacts(self, *, omit=None, stale=None, version="0.8.0",
+                  sdist_omit=None, sdist_stale=None):
         metadata = f"Name: mps-pointops\nVersion: {version}\nLicense-Expression: Apache-2.0 AND MIT\n\n"
         prefix = "mps_pointops-0.8.0"
         with zipfile.ZipFile(self.dist / f"{prefix}-py3-none-any.whl", "w") as archive:
@@ -48,7 +52,9 @@ class ReleaseGateTests(unittest.TestCase):
             archive.writestr(f"{prefix}.dist-info/RECORD", "")
         with tarfile.open(self.dist / f"{prefix}.tar.gz", "w:gz") as archive:
             for name, contents in {**self.files, "PKG-INFO": metadata}.items():
-                data = contents.encode()
+                if name == sdist_omit:
+                    continue
+                data = ("stale" if name == sdist_stale else contents).encode()
                 info = tarfile.TarInfo(f"{prefix}/{name}")
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
@@ -82,6 +88,15 @@ class ReleaseGateTests(unittest.TestCase):
         self.artifacts(stale="mps_pointops/kernels/new_kernel.metal")
         with self.assertRaisesRegex(ValueError, "stale source"):
             validate_distributions(self.root, self.dist, validate_source(self.root))
+
+    def test_missing_or_stale_sdist_chamfer_verifier_rejected(self):
+        for name in self.files:
+            if name.startswith("tests/verify_upstream_chamfer"):
+                for fault in ("sdist_omit", "sdist_stale"):
+                    with self.subTest(name=name, fault=fault):
+                        self.artifacts(**{fault: name})
+                        with self.assertRaisesRegex(ValueError, f"sdist: missing or stale {name}"):
+                            validate_distributions(self.root, self.dist, validate_source(self.root))
 
     def test_missing_mit_notice_rejected(self):
         self.artifacts(omit="LICENSES/MIT-ball-query.txt")
