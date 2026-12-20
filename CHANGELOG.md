@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 — 2026-12-19
+## 1.0.1 — 2026-12-20
 
 This patch updates verification and measurement tools. The operator code,
 default dispatch and supported public signatures remain unchanged.
