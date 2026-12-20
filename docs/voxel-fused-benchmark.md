@@ -1,4 +1,71 @@
-# Opt-in fused CSR pooling: M5 Pro full-call comparison
+# Opt-in fused CSR voxel pooling on the M5 Pro
+
+## Four-level compensation
+
+A single float32 correction can lose small terms when the running sum and
+the correction both become large. In one voxel, 32,768 copies of +10¹⁰,
+then 32,768 stored float32 copies of 0.1, then 32,768 copies of −10¹⁰
+produced zero in v1.1.0. Passing residuals through four levels recovered
+3276.800048828125. The [contract](voxel-api-contract.md#implementation-and-verification-scope)
+describes the accumulation order. The default backend remains `index_add`.
+
+The [public-API probe](../bench/probe_voxel_cancellation.py) tested ten
+repeat counts (3 through 98,304 points), four amplitudes and five
+permutations. The v1.1.0 comparison substitutes only the SHA-256-checked
+Metal library from commit `b3660eb`. Each mode ran in a separate process
+on Apple M5 Pro, macOS 26.5.2, PyTorch 2.14.1. The
+[Safe](../bench/results/2026-12-20-apple-m5-pro-voxel-cancellation-safe.json)
+and [Fast](../bench/results/2026-12-20-apple-m5-pro-voxel-cancellation-fast.json)
+records include input, source and output digests. Both modes gave the
+following counts per 200 cases.
+
+| Reduction | v1.1.0 failures | Four-level failures | Largest four-level absolute error |
+| --- | ---: | ---: | ---: |
+| Sum | 51 | 0 | 1.781e-6 |
+| Mean | 40 | 0 | 2.484e-9 |
+
+The target uses `math.fsum` on the actual float32 values and divides by
+the count for means. An absolute error above `1e-5 + 1e-4 * abs(target)`
+fails. The probe also checks the position mean and first gradients for
+both inputs. The results cover these fixtures only. Replay from a clean
+Git checkout containing the v1.1.0 commit, using unused output paths.
+
+```bash
+for mode in 0 1; do
+  PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=$mode \
+    python bench/probe_voxel_cancellation.py --output "../voxel-cancellation-$mode.json"
+done
+```
+
+### Cost on one heavily populated voxel
+
+A separate local timing run compared three backends using the v1.1.0
+wrapper. In the [Safe](../bench/results/2026-12-20-apple-m5-pro-voxel-compensation-safe.json)
+and [Fast](../bench/results/2026-12-20-apple-m5-pro-voxel-compensation-fast.json)
+samples, `stock` is the original shader, and `candidate` has the same
+SHA-256 as the four-level shader measured above. The severe case uses
+4,096 copies each of +10⁸, 0.1 and −10⁸ in that order. Only the four-level
+shader passed the first-warmup numerical check on this input.
+
+| Math mode | Feature reduction | v1.1.0 fused (ms) | Four-level fused (ms) |
+| --- | --- | ---: | ---: |
+| Safe | Sum | 3.607 | 4.336 |
+| Safe | Mean | 3.632 | 4.359 |
+| Fast | Sum | 3.655 | 4.370 |
+| Fast | Mean | 3.599 | 4.374 |
+
+Times are median full forward calls on resident inputs, including map
+construction, with three warmups and nine samples per backend. The calls
+rotated through all three backends with MPS synchronization before and
+after each call. Compilation, input transfer, readback and backward were
+outside the timer. The extra work increased these medians by 19.5–21.5%.
+The other three fixtures used small, exactly representable binary fractions
+and showed changes within 4% in either direction. These measurements
+provide no general speed guarantee.
+
+## Historical forward and backward comparisons
+
+The following measurements predate the four-level change.
 
 The [benchmark runner](../bench/bench_voxel_pool_backend.py) compares the
 default `index_add` and experimental `fused_csr` backends through the public

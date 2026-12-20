@@ -3,6 +3,9 @@ include CHANGELOG.md
 include CONTRIBUTING.md
 include CITATION.cff
 include tests/fixtures/spatial-replay/flat_search_mps.py.txt
+include tests/verify_upstream_chamfer.py
+include tests/verify_upstream_chamfer_extended.py
+include tests/verify_upstream_chamfer_nd.py
 graft docs
 graft bench
 graft examples

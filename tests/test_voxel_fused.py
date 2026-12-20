@@ -147,3 +147,26 @@ def test_severe_cancellation_exceeds_index_add_float_tolerance() -> None:
     baseline = voxel_downsample(pos, 1.0, features=features, feature_reduce="sum")
     assert fused.features is not None and baseline.features is not None
     torch.testing.assert_close(fused.features, baseline.features, rtol=1e-4, atol=1e-5)
+
+
+@pytest.mark.mps
+@pytest.mark.parametrize("feature_reduce", ["sum", "mean"])
+@pytest.mark.parametrize("amplitude,repeats", [(1e8, 4096), (1e10, 32768)])
+def test_fused_block_cancellation_preserves_small_residual(
+    feature_reduce: str, amplitude: float, repeats: int,
+) -> None:
+    if not torch.backends.mps.is_available():
+        pytest.skip("MPS is unavailable")
+    values = torch.tensor([amplitude, 0.1, -amplitude], dtype=torch.float32)
+    features = values.repeat_interleave(repeats)[:, None].to("mps").requires_grad_()
+    pos = torch.full_like(features, 0.25)
+    result = voxel_downsample(pos, 1.0, features=features, feature_reduce=feature_reduce,
+                              pool_backend="fused_csr")
+    # The outer blocks cancel exactly. Use the stored float32 middle value.
+    scale = features.size(0) if feature_reduce == "mean" else 1
+    expected = values[1].double() * repeats / scale
+    assert result.features is not None and result.features.shape == (1, 1)
+    torch.testing.assert_close(result.features.cpu().double()[0, 0], expected, rtol=1e-4, atol=1e-5)
+    (grad,) = torch.autograd.grad(result.features.sum(), features)
+    expected_grad = torch.full(grad.shape, 1 / scale, dtype=torch.float32)
+    torch.testing.assert_close(grad.cpu(), expected_grad, rtol=1e-6, atol=0)

@@ -100,6 +100,28 @@ def _knn_mps(
     return flat._edges(indices)
 
 
+def knn_tiled(
+    x: Tensor,
+    y: Tensor,
+    ptr_x: Tensor | None = None,
+    ptr_y: Tensor | None = None,
+    k: int = 1,
+    cosine: bool = False,
+    num_workers: int = 1,
+) -> Tensor:
+    """Explicit MPS XYZ search with the pyg::knn signature and CSR pointers.
+
+    This direct Python call leaves the registered operator untouched. It uses
+    the same per-cloud width and bounds as flat.knn_tiled. As in pyg-lib,
+    when ptr_x is omitted the search is unbatched and ptr_y is ignored.
+    """
+    from . import _flat_tiled_knn as tiled
+
+    tiled.check_arguments(x, y, k, cosine, num_workers)
+    px, py = _ptrs(x, y, ptr_x, ptr_y)
+    return tiled.search(x, y, px, py, k)
+
+
 def _radius_mps(
     x: Tensor,
     y: Tensor,

@@ -1,10 +1,10 @@
-"""Bounded, opt-in dense large-k search. The public k<=256 path is unchanged."""
+"""Bounded, opt-in dense large-k search. The default k<=256 path is unchanged."""
 
 import pytest
 import torch
 
-from mps_pointops import knn
-from mps_pointops._tiled_knn import _plan, knn_tiled
+from mps_pointops import knn, knn_tiled
+from mps_pointops._tiled_knn import _plan
 
 
 MPS = pytest.mark.skipif(not torch.backends.mps.is_available(), reason="MPS unavailable")
@@ -48,6 +48,13 @@ def test_budget_checks_before_allocation():
         _plan(1, 1, 1_000_001, 257, 0)
     with pytest.raises(ValueError, match="pairs|B.M.N"):
         _plan(2, 9, 1_000_000, 257, 0)
+
+
+def test_public_tiled_export():
+    import mps_pointops
+
+    assert "knn_tiled" in mps_pointops.__all__
+    assert mps_pointops.knn_tiled is knn_tiled
 
 
 def test_invalid_inputs_and_no_implicit_cpu():
@@ -124,3 +131,44 @@ def test_extreme_valid_coordinates():
     q = torch.full((1, 1, 3), -(2.0**60), device="mps")
     x = torch.full((1, 1025, 3), 2.0**60, device="mps")
     check(q, x, 257)
+
+
+@MPS
+@pytest.mark.parametrize("k", [257, 512, 1024])
+def test_public_prefix_and_tiled_order_with_cutoff_ties(k):
+    # Every query sees >1024 equally good candidates across several tiles.
+    # Put a better point in the final partial tile so it must displace a tie.
+    q = torch.zeros(2, 2, 3, device="mps")
+    x = torch.ones(2, 3073, 3)
+    x[0, ::2, 0] = -1
+    x[1, 1::2, 1] = -1
+    x[:, -1] = 0
+    x = x.to("mps")
+    d, idx = knn_tiled(q, x, k)
+    expected = torch.cat([torch.tensor([3072]), torch.arange(k - 1)])
+    torch.testing.assert_close(idx.cpu(), expected.expand(2, 2, k), rtol=0, atol=0)
+    prefix_d, prefix_idx = knn(q, x, 256)
+    torch.testing.assert_close(idx[..., :256].cpu(), prefix_idx.cpu(), rtol=0, atol=0)
+    torch.testing.assert_close(d[..., :256].cpu(), prefix_d.cpu(), rtol=1e-6, atol=0)
+
+
+@MPS
+@pytest.mark.parametrize("k", [257, 512, 1024])
+def test_tiled_pytorch3d_cpu_membership_and_equal_distance_order(k):
+    # PyTorch3D may permute equal-distance entries in its final distance sort.
+    # Use exactly representable squared distances, including ties at the cutoff.
+    pytorch3d_ops = pytest.importorskip("pytorch3d.ops")
+    generator = torch.Generator().manual_seed(120)
+    q = torch.randint(-3, 4, (2, 3, 3), generator=generator).float()
+    x = torch.randint(-4, 5, (2, 3073, 3), generator=generator).float()
+    upstream = pytorch3d_ops.knn_points(q, x, K=k, return_sorted=True)
+    dist, idx = knn_tiled(q.to("mps"), x.to("mps"), k)
+    dist, idx = dist.cpu(), idx.cpu()
+    expected_dist, expected_idx = oracle(q, x, k)
+    torch.testing.assert_close(idx, expected_idx, rtol=0, atol=0)
+    torch.testing.assert_close(dist, expected_dist, rtol=1e-6, atol=0)
+    torch.testing.assert_close(idx.sort().values, upstream.idx.sort().values, rtol=0, atol=0)
+    # Every ID at every rank must match the upstream squared distance exactly.
+    selected = x[torch.arange(x.size(0))[:, None, None], idx]
+    d2 = (selected - q[:, :, None, :]).square().sum(-1)
+    torch.testing.assert_close(d2, upstream.dists, rtol=0, atol=0)
