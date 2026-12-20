@@ -32,7 +32,7 @@ const COPY = [
   [".trust-columns > div:nth-child(1) > p:not(.trust-metric)", "Check indices, distances, gradients, padding, and boundary rules. Safe and Fast Math run in separate processes."],
   [".trust-metric span", "M5 Pro Safe passes / research-source log"],
   [".trust-columns > div:nth-child(2) h3", "Name only tested model paths"],
-  [".trust-columns > div:nth-child(2) p", "Synthetic PointNet++ and DGCNN runs are distinct from bounded PyG and Pointcept paths. No real-data accuracy or universal compatibility claim."],
+  [".trust-columns > div:nth-child(2) p", "DGCNN has a labeled ModelNet40 evaluation. PointNet++ and Pointcept checks use synthetic fixtures."],
   [".trust-columns > div:nth-child(2) a", "Inspect model scope ↗"],
   [".trust-columns > div:nth-child(3) h3", "Measure the same workload"],
   [".trust-columns > div:nth-child(3) p", "Hardware, N, distribution, synchronization, and build cost travel with every result. Different CPU/GPU workloads are never presented as a speedup."],
@@ -50,7 +50,7 @@ const COPY = [
   [".install-aside > a", "Installation and support policy ↗"],
   ["#provenance-title", "Show the boundaries with the evidence."],
   ["#provenance .section-heading p", "Release, research source, and test logs have distinct provenance."],
-  [".provenance-grid > div:nth-child(1) p", "The v1.0.0 package includes bounded spatial and Chamfer APIs. Private sparse experiments remain outside the public compatibility promise."],
+  [".provenance-grid > div:nth-child(1) p", "The package includes bounded spatial and Chamfer APIs. Private sparse experiments remain outside the public compatibility promise."],
   [".provenance-grid > div:nth-child(1) a", "Version DOI ↗"],
   [".provenance-grid > div:nth-child(2) p", "Released source and historical measurements retain separate commit provenance."],
   [".provenance-grid > div:nth-child(2) a", "View source ↗"],
@@ -58,9 +58,8 @@ const COPY = [
   [".open-limits h3", "Still to verify"],
   [".open-limits li:nth-child(1)", "Broader workloads beyond the recorded M1 spatial fixtures; physical M2–M4 matrix"],
   [".open-limits li:nth-child(2)", "Exact physical GPU peak and runtime Occupancy; M5 allocation traces are recorded"],
-  [".open-limits li:nth-child(3)", "Real-data model accuracy and broad Pointcept/Sparse 3D compatibility"],
+  [".open-limits li:nth-child(3)", "Training convergence and broader Pointcept and sparse 3D model coverage"],
   [".site-footer .footer-grid > div:first-child p", "Explaining point-cloud computation with a bounded evidence record."],
-  [".site-footer .footer-grid > div:last-child p:last-child", "A paper is in preparation; no submission or publication is claimed."],
 ];
 
 export function applyPageCopy() {

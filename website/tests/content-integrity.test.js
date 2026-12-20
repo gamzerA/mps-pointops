@@ -154,3 +154,16 @@ test('benchmark data follows a bounded measured/pending/unsupported schema', () 
   assert.equal(data.support.find((entry) => entry.id === 'spatial-index-pypi-080').status,
     'unsupported');
 });
+
+test('install, header and software DOI agree without relabeling historical records', () => {
+  const { publishedVersion, installation, mainMergeCommit } = data.meta;
+  const explorer = JSON.parse(read('../data/benchmark-explorer.json'));
+  assert.equal(explorer.publishedPackageVersion, publishedVersion);
+  assert.equal(explorer.publishedPackageTag, `v${publishedVersion}`);
+  assert.equal(installation, `python -m pip install mps-pointops==${publishedVersion}`);
+  assert.ok(html.includes(`id="install-command">${installation}</code>`));
+  assert.ok(html.includes(`id="version-pill">v${publishedVersion}</span>`));
+  assert.match(html, /zenodo\.25462760"[^>]*data-measure-copy="doiLink"/);
+  assert.match(html, /zenodo\.23113332"[^>]*>Research preprint/);
+  assert.ok(html.includes(`Historical evidence · ${data.meta.snapshotDate} · ${mainMergeCommit.slice(0, 8)}`));
+});

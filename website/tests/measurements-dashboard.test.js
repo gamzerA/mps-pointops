@@ -48,7 +48,7 @@ test('dashboard evidence remains tied to separate source and test records', () =
   assert.ok(records.every(record => record.conditions.sourcePath.startsWith('bench/results/')));
   assert.notEqual(records[0].conditions.sourceCommit, records[1].conditions.sourceCommit);
   assert.equal(data.verification.testRuns.find(run => run.id === 'safe').sourceCommit, records[1].conditions.sourceCommit);
-  assert.equal(data.meta.publishedVersion, '1.0.0');
+  assert.equal(data.meta.publishedVersion, '1.1.0');
   assert.ok(data.support.some(item => item.id === 'm1-8gb-spatial' && item.status === 'measured'));
   assert.ok(data.support.some(item => item.id === 'physical-gpu-peak' && item.status === 'pending'));
 });

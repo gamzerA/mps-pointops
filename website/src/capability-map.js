@@ -3,7 +3,7 @@
 const COPY = {
   ko: {
     group: '프레임워크 또는 모델 선택',
-    source: '기준: PyPI {version} / 병합 소스 {commit}',
+    source: '패키지 v{version} · 이전 검증 소스 {commit}',
     release: '패키지 상태',
     validation: '검증 범위',
     functions: '관련 연산',
@@ -26,7 +26,7 @@ const COPY = {
   },
   en: {
     group: 'Choose a framework or model',
-    source: 'Scope: PyPI {version} / merged source {commit}',
+    source: 'Package v{version} · Historical evidence {commit}',
     release: 'Package stage',
     validation: 'Validation scope',
     functions: 'Relevant operations',
@@ -74,11 +74,11 @@ function fact(label, value, status) {
   return row;
 }
 
-function evidenceUrl(data, path) {
+function evidenceUrl(data, { path, tag }) {
   if (!EVIDENCE_PATH.test(path) || path.split('/').includes('..')) {
     throw new RangeError(`Invalid capability evidence path: ${path}`);
   }
-  return `https://github.com/${data.source.repository}/blob/${data.source.mainCommit}/${path}`;
+  return `https://github.com/${data.source.repository}/blob/${tag ?? data.source.mainCommit}/${path}`;
 }
 
 /** Validate the claims schema before putting any content into the page. */
@@ -118,6 +118,7 @@ export function validateCapabilities(data) {
     }
     for (const record of item.evidence) {
       if (!record.label || !['ko', 'en'].every(language => record.label[language]?.trim())
+          || (record.tag !== undefined && !/^v\d+\.\d+\.\d+$/.test(record.tag))
           || !EVIDENCE_PATH.test(record.path ?? '') || record.path.split('/').includes('..')) {
         throw new TypeError(`Invalid evidence for ${item.id}`);
       }
@@ -194,7 +195,7 @@ export function mountCapabilityMap(root, rawData, { language = 'ko' } = {}) {
     links.setAttribute('aria-label', c.evidence);
     for (const record of item.evidence) {
       const anchor = node('a', 'capability-evidence-link', localized(record.label, currentLanguage));
-      anchor.href = evidenceUrl(data, record.path);
+      anchor.href = evidenceUrl(data, record);
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
       links.append(anchor);
