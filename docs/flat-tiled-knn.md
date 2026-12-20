@@ -78,3 +78,45 @@ their existing effective width limit of `min(k, len(x)) <= 256`.
 The default graph wrappers still request `k + 1` before removing self
 edges with `loop=False`. On a 257-point graph this means a request
 for 256 neighbors still exceeds that limit.
+
+## Cost of grouping equal shapes
+
+On an Apple M5 Pro with PyTorch 2.14.1 and macOS 26.5.2, grouping 32
+identical clouds reduced the Safe median from 2.141 to 1.350 ms at
+k=512. The extra peak tensor allocation grew from 4.05 to 5.50 MiB.
+With 32 distinct shapes both schedules issued the same searches.
+
+Each pair below reports **grouped / per cloud**. The control splits
+each scheduled group into singletons and retains the same batch checks,
+coordinate validation and global edge assembly. Timings cover the full
+`flat.knn_tiled` call on resident inputs, synchronized before and after.
+Each median uses 16 alternating trials after four warmups per schedule.
+
+| Cloud shapes (references, queries) | Safe ms | Fast ms | Extra peak KiB |
+| --- | ---: | ---: | ---: |
+| 1 × (1025, 8) | 0.775 / 0.744 | 0.743 / 0.732 | 176.8 / 176.8 |
+| 8 × (1025, 8) | 0.854 / 1.052 | 0.837 / 1.024 | 1408.8 / 1072.8 |
+| 32 × (1025, 8) | 1.350 / 2.141 | 1.334 / 2.123 | 5633.2 / 4145.2 |
+| 4 interleaved shapes × 8 | 1.653 / 2.941 | 1.661 / 2.937 | 3785.5 / 3723.8 |
+| 32 distinct (1025–1056, 8) | 2.151 / 2.134 | 2.162 / 2.133 | 4145.2 / 4145.2 |
+| 32 ragged slots, 20 active | 1.126 / 1.257 | 1.137 / 1.228 | 247.0 / 186.5 |
+
+A separate call sampled the PyTorch allocation peak above resident
+inputs, including outputs. Peaks matched across modes. The driver
+snapshot is taken after the call and cannot establish a physical peak.
+All flat calls and one `pyg.knn_tiled` call per case per mode matched
+CPU stable sorting exactly on XYZ coordinates drawn in steps of 1/16.
+These measurements cover scheduling only on this device.
+
+[Safe data](../bench/results/flat-tiled-0.json) and
+[Fast data](../bench/results/flat-tiled-1.json) include all shapes and
+samples. To reproduce the recorded revision, save the
+[benchmark](../bench/bench_flat_tiled_knn.py) outside the repository
+and run from a clean checkout of `d35ace6` with fresh output paths.
+
+```sh
+for mode in 0 1; do
+  PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=$mode \
+    python ../bench_flat_tiled_knn.py --output "../flat-tiled-$mode.json"
+done
+```
