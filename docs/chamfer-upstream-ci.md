@@ -8,6 +8,10 @@ two `-std=c++17` build flags in `setup.py` with `-std=c++20`, required by the
 pinned PyTorch 2.14.1 headers. No PyTorch3D algorithm or kernel is copied into
 this package or changed in the temporary checkout.
 
+The same required job separately verifies [dense tiled kNN](knn-tiled.md#upstream-comparison)
+on MPS against this CPU build. Its two reports use a separate artifact.
+The seven Chamfer reports below retain their original schema and counts.
+
 ## Required matrices
 
 The `PyTorch3D Chamfer MPS parity` job runs on pull requests and pushes to

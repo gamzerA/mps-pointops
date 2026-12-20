@@ -1,14 +1,20 @@
-# Experimental dense 3D kNN for 257 to 1,024 neighbors
+# Dense 3D kNN for 257 to 1,024 neighbors
 
-This opt-in research entry point leaves the dense, flat, PyG and spatial
-index dispatch policies unchanged. Use finite strided float32 MPS inputs
-with the same batch count, three coordinates per point and no lazy negative
-bit. The output consists of Euclidean distances and local int64 reference
-indices. Selection is forward-only.
+Use `mps_pointops.knn_tiled(query, ref, k)` for large neighborhoods on MPS.
+The standard `knn` keeps its 256-neighbor MPS limit. Callers choose the
+tiled path explicitly. There is no automatic CPU fallback.
+
+Both inputs must be strided float32 tensors on the same MPS device, with
+shapes `(B, M, 3)` and `(B, N, 3)` and no lazy negative bit. Selection is
+forward-only. Both outputs have shape `(B, M, k)`. The first holds float32
+Euclidean distances, the second batch-local int64 reference indices.
+Empty batches or zero queries return empty tensors after metadata and budget
+checks. For feature vectors with 64 or 128 channels and k ≤ 256, see the
+[feature-space operator](feature-knn.md).
 
 ```python
 import torch
-from mps_pointops._tiled_knn import knn_tiled
+from mps_pointops import knn_tiled
 
 q = torch.rand(2, 128, 3, device="mps")
 x = torch.rand(2, 4096, 3, device="mps")
@@ -40,6 +46,27 @@ Near ties and subnormals can depend on math mode or the device.
   caches. Each active threadgroup uses 16 KiB for its two arrays.
 - The kernel does not allocate an M × N distance tensor. The comparison
   CPU implementation uses PyTorch cdist and topk. CPU ties may differ.
+
+## Upstream comparison
+
+The [PyTorch3D CI job](../.github/workflows/chamfer-upstream-parity.yml)
+runs the [tiled search verifier](../tools/verify_tiled_knn.py) in separate
+Safe and Fast processes. Each checks 54 cases and 207,360 output slots
+against the pinned [PyTorch3D CPU build](chamfer-upstream-ci.md). Seeds
+120–122 cover exact ties, a fine coordinate grid and unique distances at
+k = 257, 511, 512, 513, 1,023 and 1,024. The input grids keep float32
+squared distances exact, including the intermediate additions.
+
+The verifier requires the same neighbor set as `knn_points` and the same
+squared distance at every rank. PyTorch3D can reorder ties when sorting
+distances. A separate stable sort requires our exact index order within
+each tie. Euclidean distances must match the square root of the upstream
+squared distances at rtol=1e-6 and atol=0. This gate covers MPS forward
+search against CPU. It excludes CUDA and rounding-sensitive near ties.
+
+The job uploads both reports under `knn-tiled-parity-<run-id>`. Each records
+the tested checkout, installed files, extension hash, upstream revision,
+math mode, per-case tie permutations and maximum distance errors.
 
 ## Reproduce
 
@@ -96,3 +123,32 @@ error was zero in Safe Math and 4.77 × 10⁻⁷ in Fast Math. CPU topk returned
 different indices in 4,731, 11,029 and 24,352 slots at k=257, 512 and 1024
 respectively in each run. Every differing CPU candidate tied in squared
 distance with the corresponding oracle candidate.
+
+## Additional M5 Pro measurements, 2026-12-20
+
+The following runs used the tiled implementation at
+[`b3660eb`](https://github.com/gamzerA/mps-pointops/tree/b3660ebb422ec672e8105755cf69fb5fdf08d650),
+before its public export. Each used the machine and versions above, batch
+size one, seed 120, three warmups and eleven timed calls per backend and k.
+To reproduce, add `--queries M --references N --seed 120 --repeats 11` to
+each benchmark invocation above, substituting the table values.
+
+| Queries M | References N | k | Safe CPU / MPS ms | Fast CPU / MPS ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 65,537 | 257 | 0.785 / 1.437 | 0.939 / 1.381 |
+| 16 | 65,537 | 512 | 1.018 / 1.169 | 1.033 / 1.913 |
+| 16 | 65,537 | 1,024 | 1.291 / 1.222 | 1.384 / 1.190 |
+| 1,024 | 4,096 | 257 | 6.077 / 1.685 | 6.518 / 1.601 |
+| 1,024 | 4,096 | 512 | 8.143 / 1.836 | 8.070 / 2.024 |
+| 1,024 | 4,096 | 1,024 | 11.936 / 1.622 | 11.392 / 1.646 |
+
+For 16 queries, the CPU had a lower median at k = 257 and 512.
+For 1,024 queries the MPS median was lower at all three widths. Both
+the query and reference counts changed between groups. These observations
+do not isolate a query-count threshold. MPS IDs matched the stable oracle
+in every run.
+
+- 16 queries, [Safe](../bench/results/2026-12-20-m5pro-knn-tiled-q16-safe.json)
+  and [Fast](../bench/results/2026-12-20-m5pro-knn-tiled-q16-fast.json)
+- 1,024 queries, [Safe](../bench/results/2026-12-20-m5pro-knn-tiled-q1024-safe.json)
+  and [Fast](../bench/results/2026-12-20-m5pro-knn-tiled-q1024-fast.json)
