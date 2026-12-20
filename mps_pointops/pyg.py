@@ -45,6 +45,8 @@ def _install_pyg28_ptr_bridge() -> None:
     def batch_to_ptr(batch: Tensor | None, batch_size: int | None = None) -> Tensor | None:
         if batch is None or batch.device.type != "mps":
             return original(batch, batch_size)
+        if batch.is_neg():
+            raise TypeError("batch must not have the lazy negative bit set on MPS")
         if batch_size is None:
             batch_size = int(batch.max().item()) + 1 if batch.numel() else 0
         boundaries = torch.arange(batch_size + 1, dtype=batch.dtype, device=batch.device)
@@ -94,7 +96,7 @@ def _knn_mps(
         return torch.empty((2, 0), dtype=torch.long, device=x.device)
     width = min(k, len(x))
     flat._check_mps_knn_width(width)
-    indices = knn_indices(x.contiguous(), y.contiguous(), ptr_x, ptr_y, width)
+    indices = knn_indices(x, y, ptr_x, ptr_y, width)
     return flat._edges(indices)
 
 
@@ -122,7 +124,7 @@ def _radius_mps(
         return torch.empty((2, 0), dtype=torch.long, device=x.device)
     width = min(limit, len(x))
     indices = radius_indices(
-        x.contiguous(), y.contiguous(), ptr_x, ptr_y, r, width,
+        x, y, ptr_x, ptr_y, r, width,
         ignore_same_index=ignore_same_index,
     )
     return flat._edges(indices)

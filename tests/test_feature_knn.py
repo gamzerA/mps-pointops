@@ -59,6 +59,20 @@ def test_dense_feature_knn_matches_scalar_oracle(dim: int, k: int) -> None:
 
 
 @MPS
+@pytest.mark.parametrize("dim", [3, 64, 128])
+def test_dense_knn_rejects_lazy_negative_views(dim: int) -> None:
+    q = torch.ones(1, 1, dim, device="mps")
+    x = torch.cat((q, -q), dim=1)
+    for query, ref in ((q._neg_view(), x), (q, x._neg_view())):
+        # A raw Metal read sees the same bytes as the positive view.
+        assert query.is_contiguous() and ref.is_contiguous()
+        with pytest.raises(TypeError, match="lazy negative bit"):
+            knn(query, ref, 2)
+    _, indices = knn(-q, x, 2)
+    assert indices.cpu().tolist() == [[[1, 0]]]
+
+
+@MPS
 def test_feature_knn_exact_maximum_k_256_and_replacement() -> None:
     """Fill every lane slot, then replace entries beyond the first 256 refs."""
     gen = torch.Generator().manual_seed(2026)

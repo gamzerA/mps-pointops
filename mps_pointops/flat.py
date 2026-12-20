@@ -3,7 +3,9 @@
 ``x`` contains reference points, ``y`` contains query points, and batch vectors
 are sorted. Indices in the results refer to the original flat tensors. FPS and
 radius use three-dimensional coordinates; kNN also accepts feature vectors of
-any positive dimension. These functions are exposed by the optional
+any positive dimension. Metal reads raw storage, so MPS inputs with the
+lazy negative bit set are rejected before dispatch. These functions are
+exposed by the optional
 ``torch_cluster`` shim in :mod:`mps_pointops.compat`.
 """
 
@@ -64,6 +66,8 @@ def _batch_sizes(
             raise ValueError(f"{name} must be on {device}")
         if batch.dtype not in (torch.int32, torch.int64):
             raise TypeError(f"{name} must have an integer dtype (int32 or int64)")
+        if device.type == "mps" and batch.is_neg():
+            raise TypeError(f"{name} must not have the lazy negative bit set on MPS")
         if not count:
             continue
         if device.type != "mps":
@@ -126,6 +130,8 @@ def _fps_ptr(x: Tensor, batch: Tensor | None, batch_size: int | None, ptr: Tenso
         if isinstance(ptr, Tensor):
             if ptr.device != x.device or ptr.dtype not in (torch.int32, torch.int64):
                 raise ValueError("ptr must be an integer tensor on the same device as x")
+            if x.device.type == "mps" and ptr.is_neg():
+                raise TypeError("ptr must not have the lazy negative bit set on MPS")
             result = ptr.long()
         elif isinstance(ptr, (list, tuple)):
             result = torch.tensor(ptr, dtype=torch.long, device=x.device)
@@ -205,6 +211,8 @@ def fps(
         raise ValueError(f"strategy must be auto, single, or multigroup, got {strategy!r}")
     if x.device.type == "mps" and x.dtype != torch.float32:
         raise TypeError("x must be float32 on MPS")
+    if x.device.type == "mps" and x.is_neg():
+        raise TypeError("x must not have the lazy negative bit set on MPS")
     sample_ratio = _ratio(ratio, x.dtype)
     offsets = _fps_ptr(x, batch, batch_size, ptr)
     offset_values = offsets.cpu().tolist()
@@ -364,7 +372,7 @@ def knn(
         _check_mps_knn_width(width)
         from ._flat_search_mps import knn_indices
 
-        indices = knn_indices(x.contiguous(), y.contiguous(), ptr_x, ptr_y, width)
+        indices = knn_indices(x, y, ptr_x, ptr_y, width)
     else:
         indices = _reference_search(x, y, ptr_x, ptr_y, width, radius=None)
     return _edges(indices)
@@ -408,7 +416,7 @@ def radius(
     if x.device.type == "mps":
         from ._flat_search_mps import radius_indices
 
-        indices = radius_indices(x.contiguous(), y.contiguous(), ptr_x, ptr_y, r, width)
+        indices = radius_indices(x, y, ptr_x, ptr_y, r, width)
     else:
         indices = _reference_search(x, y, ptr_x, ptr_y, width, radius=r)
     return _edges(indices)

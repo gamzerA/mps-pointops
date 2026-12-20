@@ -69,6 +69,8 @@ def segmented_fps(
     Reuse the host offsets already available to flat.fps or known from dense
     dimensions. Starts stay on the device, including randomly sampled starts.
     """
+    if x.is_neg() or starts.is_neg():
+        raise TypeError("segmented FPS tensors must not have the lazy negative bit set on MPS")
     rows, owners = _schedule(ptr, out_ptr, global_indices=global_indices)
     if ptr[-1] != len(x) or starts.shape != (len(ptr) - 1,):
         raise ValueError("segmented FPS inputs do not match ptr")

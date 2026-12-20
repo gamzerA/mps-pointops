@@ -97,6 +97,8 @@ def furthest_point_sample(
         return reference.furthest_point_sample(xyz, npoint, start_idx, skip_near_origin)
     if xyz.dtype != torch.float32:
         raise TypeError(f"xyz must be float32 on MPS, got {xyz.dtype}")
+    if xyz.is_neg():
+        raise TypeError("xyz must not have the lazy negative bit set on MPS")
     if strategy == "multigroup" and B > 1 and npoint > 1:
         from ._segmented_fps import segmented_fps
 
@@ -182,6 +184,8 @@ def knn(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
         return reference.knn(query, ref, k)
     if query.dtype != torch.float32 or ref.dtype != torch.float32:
         raise TypeError(f"query and ref must be float32 on MPS, got {query.dtype} and {ref.dtype}")
+    if query.is_neg() or ref.is_neg():
+        raise TypeError("Metal kNN requires inputs without a lazy negative bit")
     if k > _KNN_MAX_K:
         raise ValueError(
             f"k must be at most {_KNN_MAX_K} on MPS, got {k}; "
