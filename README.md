@@ -12,10 +12,11 @@
 
 **Point-cloud operators for PyTorch on Apple Silicon.** Native Metal kernels
 run farthest point sampling, k nearest neighbors, and Ball Query on MPS.
-Version 1.1.0 adds opt-in [segmented FPS](docs/segmented-fps.md) and
-[tiled feature kNN](docs/feature-knn-tiled.md). It reduces host reads during
-[flat validation](docs/flat-stage-timings.md) and reports
-[pretrained DGCNN results](docs/dgcnn-modelnet40.md) on 2,468 labeled shapes.
+Version 1.2.0 adds explicit [dense](docs/knn-tiled.md) and
+[ragged](docs/flat-tiled-knn.md) XYZ searches for up to 1,024 neighbors
+per cloud on MPS. The existing `knn` limit stays at 256 on MPS.
+It also improves [fused voxel pooling](docs/voxel-fused-benchmark.md)
+when large positive and negative features cancel.
 The package includes
 PointNet++ feature propagation, feature-space kNN, graph/grid interfaces, a
 bounded opt-in Pointcept PTv1 compatibility subset, and an experimental
@@ -49,7 +50,7 @@ kernels compile on first use.
 python -m pip install mps-pointops
 ```
 
-Version 1.1.0 includes dense SIMD Ball Query, the PyTorch3D-style Ball Query
+Version 1.2.0 includes dense SIMD Ball Query, the PyTorch3D-style Ball Query
 adapter and multi-threadgroup FPS for single and batched clouds. The available
 `three_nn`, `three_interpolate`, feature-space kNN, graph, voxel, and Chamfer
 interfaces have bounded input contracts. Compact voxel downsampling includes
@@ -994,6 +995,15 @@ Ball Query is specified separately in the numerical contract.
 - MPS FPS, kNN and flat/PyG neighbor search require materialized signs
   for Metal buffer reads. A tensor with a lazy negative bit can still be
   contiguous. These paths raise `TypeError` before dispatch for such views.
+- [`mps_pointops.knn_tiled(query, ref, k)`](docs/knn-tiled.md) returns Euclidean
+  distances and local indices for 257–1,024 neighbors on dense MPS float32
+  XYZ tensors. It requires at least `k` references per batch. Search is
+  forward-only, with a limit of 2²⁴ query-reference pairs and a 128 MiB
+  budget for explicit outputs and tensor workspace.
+- [`flat.knn_tiled` and `pyg.knn_tiled`](docs/flat-tiled-knn.md) return
+  global query and reference IDs. They clip the request to each active
+  cloud and reject effective widths above 1,024. Graph wrappers keep
+  their existing limits, including the extra candidate for self-removal.
 - [`mps_pointops.feature_knn.tiled_knn(query, ref, k)`](docs/feature-knn-tiled.md)
   offers experimental forward-only MPS search on float32 dense features
   for D=64 or 128 and `0 <= k <= min(N, 256)`.
@@ -1098,10 +1108,9 @@ original implementation.
 - [~] [Segmented multi-cloud FPS](docs/segmented-fps.md) works with dense
       batches and uneven flat offsets under explicit `strategy="multigroup"`.
       Automatic dispatch on additional hardware remains open.
-- [~] A [private tiled 3D kNN prototype](docs/knn-tiled.md) supports
-      257–1,024 neighbors on bounded float32 MPS inputs and records CPU/MPS
-      time and memory. Public dense, flat and PyG MPS paths retain their
-      256 effective-neighbor limit.
+- [x] Explicit [dense](docs/knn-tiled.md) and [flat/CSR](docs/flat-tiled-knn.md)
+      XYZ search with up to 1,024 neighbors on bounded MPS inputs.
+      The ordinary MPS entry points keep their 256-neighbor limit.
 - [x] Public flat FPS, kNN, and radius benchmarks on a physical M5 Pro for the
       [recorded synthetic cases](docs/flat-api-bench-2026-10-02.md), with exact
       CPU/MPS output checks and Safe/Fast raw samples. Other hardware and input
@@ -1343,6 +1352,7 @@ For the methods and evidence study, see the
 Spatial Search on Apple Silicon* (2026). This preprint has not been peer
 reviewed.
 
+For v1.2.0, use [10.5281/zenodo.25464833](https://doi.org/10.5281/zenodo.25464833).
 For v1.1.0, use [10.5281/zenodo.25462760](https://doi.org/10.5281/zenodo.25462760).
 For v1.0.1, use [10.5281/zenodo.25419936](https://doi.org/10.5281/zenodo.25419936).
 For v1.0.0, cite its archived

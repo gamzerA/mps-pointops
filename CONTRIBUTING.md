@@ -93,7 +93,8 @@ versions and commands if they change.
 
 ## Release archival and DOI lineage
 
-The [v1.1.0 record](https://zenodo.org/records/25462760) uses version DOI
+The [v1.2.0 record](https://zenodo.org/records/25464833) uses version DOI
+`10.5281/zenodo.25464833`. The [v1.1.0 record](https://zenodo.org/records/25462760) uses version DOI
 `10.5281/zenodo.25462760`. The
 [v1.0.1 archive](https://zenodo.org/records/25419936) uses version DOI
 `10.5281/zenodo.25419936`. The

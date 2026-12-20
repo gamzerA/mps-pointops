@@ -10,6 +10,7 @@ use float32 inputs and keep their outputs on the input device.
 | --- | --- | --- | --- |
 | `furthest_point_sample(xyz, npoint, start_idx=0, skip_near_origin=False, *, strategy="auto")` | `[B,N,3]` | `[B,npoint]` int64 indices | Exact smaller-index tie rule. Explicit `multigroup` supports experimental segmented dispatch for multiple clouds. Automatic selection is limited to the measured single-cloud M5 Pro policy. |
 | `knn(query, ref, k)` | `[B,Q,D]`, `[B,N,D]`, `D>=1` | Euclidean float32 distances and int64 indices, each `[B,Q,k]` | MPS `k<=256`; ties use the smaller reference index. Neighbor selection has no coordinate gradient. |
+| [`knn_tiled(query, ref, k)`](https://github.com/gamzerA/mps-pointops/blob/main/docs/knn-tiled.md) | MPS float32 `[B,Q,3]`, `[B,N,3]` | Euclidean distances and local indices, each `[B,Q,k]` | Forward-only, `257 <= k <= min(N,1024)`, at most 2²⁴ pairs and 128 MiB for explicit output and tensor workspace. |
 | `ball_query(query, ref, radius, K)` | `[B,Q,3]`, `[B,N,3]` | Squared float32 distances and int64 indices, each `[B,Q,K]` | Strict radius, first `K` **in input order**, `(0,-1)` padding. Selected distances propagate coordinate gradients. |
 | `three_nn(unknown, known)` | `[B,N,3]`, `[B,M,3]` | Euclidean float32 distances and int32 indices, each `[B,N,3]` | Requires at least three known points for nonempty queries. Selection and distances do not differentiate coordinates. |
 | `three_interpolate(features, indices, weights)` | `[B,C,M]`, `[B,N,3]`, `[B,N,3]` | Float32 features `[B,C,N]` | Caller supplies weights. Backward accumulates feature gradients; requested weight gradient is zero by the PointNet++ wrapper contract. |
@@ -40,6 +41,12 @@ dimension `D>=1`, while `flat.radius` is 3D. MPS effective kNN width above 256
 raises an error rather than copying the work to CPU. Flat radius uses the
 `torch_cluster` threshold rule, which differs by one ULP from dense Ball Query
 for some decimal radii. See [numerical contracts](numerical.md).
+
+Use [`flat.knn_tiled(x, y, k, batch_x, batch_y)` or
+`pyg.knn_tiled(x, y, ptr_x, ptr_y, k=k)`](https://github.com/gamzerA/mps-pointops/blob/main/docs/flat-tiled-knn.md)
+for MPS float32 XYZ searches with up to 1,024 neighbors per queried cloud.
+Both return global edges in query order. Empty segments produce no edges.
+The input and workspace limits apply across the entire batch.
 
 The opt-in `mps_pointops.compat` shim and `mps_pointops.pyg` registration cover
 documented subsets of `torch_cluster` and PyG 2.8 operators. They are not a

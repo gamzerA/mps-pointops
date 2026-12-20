@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0 — 2026-12-20
+
+- Expose [`knn_tiled`](docs/knn-tiled.md) for 257–1,024 neighbors on
+  bounded float32 XYZ inputs on MPS. Return Euclidean distances and
+  batch-local indices, with smaller indices first at equal squared distance.
+- Add [`flat.knn_tiled` and `pyg.knn_tiled`](docs/flat-tiled-knn.md) for
+  uneven batches. Check effective width per active cloud, group equal
+  shapes and return global edge IDs in query order. Existing dense, flat
+  and graph entry points keep their previous dispatch and limits.
+- Carry additional rounding residuals through opt-in
+  [fused CSR voxel pooling](docs/voxel-fused-benchmark.md). This reduced
+  error in the cancellation sweep at a measurable cost on the single-cell
+  stress case. The default `index_add` path stays unchanged.
+- Require Safe and Fast tiled kNN comparisons against the pinned PyTorch3D
+  CPU build in the existing parity job. Check neighbor sets, distance ranks
+  and the local tie rule separately. Include all three Chamfer verification
+  scripts in the source distribution and check their contents during packaging.
+
+Software DOI [10.5281/zenodo.25464833](https://doi.org/10.5281/zenodo.25464833).
+
 ## 1.1.0 — 2026-12-20
 
 - Add [segmented FPS](docs/segmented-fps.md) for dense batches and uneven
