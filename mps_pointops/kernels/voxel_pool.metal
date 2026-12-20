@@ -28,22 +28,36 @@ kernel void voxel_pool_f32(
     const ulong source_column = position ? column : column - ulong(dimensions);
     device const float* source = position ? pos : features;
 
-    // Neumaier's correction keeps small contributions when a dense voxel
-    // contains large positive and negative values. The correction changes
-    // the float result from index_add_'s atomic order, by design.
-    float total = 0.0f;
-    float correction = 0.0f;
+    // Preserve four levels of lost low-order terms for this CSR scalar.
+    // The last register collects the remaining residuals in float32.
+    float partial[5] = {};
     const long begin = ptr[row];
     const long end = ptr[row + 1];
     for (long offset = begin; offset < end; ++offset) {
         const ulong point = ulong(point_order[offset]);
-        const float value = source[point * source_stride + source_column];
-        const float next = total + value;
-        if (fabs(total) >= fabs(value)) correction += (total - next) + value;
-        else correction += (value - next) + total;
+        float carry = source[point * source_stride + source_column];
+        for (uint level = 0; level < 4; ++level) {
+            const float a = partial[level];
+            const float s = a + carry;
+            partial[level] = s;
+            carry = fabs(a) >= fabs(carry)
+                ? (a - s) + carry : (carry - s) + a;
+            if (carry == 0.0f) break;
+        }
+        partial[4] += carry;
+    }
+    // Fold the leading components first. Keep the roundoff from this
+    // final fold so cancellation can expose the smaller trailing terms.
+    float total = partial[0];
+    float error = 0.0f;
+    for (uint level = 1; level <= 4; ++level) {
+        const float term = partial[level];
+        const float next = total + term;
+        error += fabs(total) >= fabs(term)
+            ? (total - next) + term : (term - next) + total;
         total = next;
     }
-    total += correction;
+    total += error;
     if (position || mean_features != 0) total /= float(end - begin);
     if (position) out_pos[row * ulong(dimensions) + column] = total;
     else out_features[row * ulong(channels) + source_column] = total;
