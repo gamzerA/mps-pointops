@@ -2,7 +2,7 @@
 
 Metal point-cloud, graph, and geometry operators for PyTorch tensors on Apple Silicon.
 
-This reference describes the **repository source** and the bounded v1.0.0
+This reference describes the **repository source** and the bounded v1.1.0
 release scope. The latest published package and source on `main` may differ
 during release preparation. Check [PyPI](https://pypi.org/project/mps-pointops/)
 and the [release tags](https://github.com/gamzerA/mps-pointops/releases)

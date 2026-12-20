@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 — 2026-12-20
+
+- Add [segmented FPS](docs/segmented-fps.md) for dense batches and uneven
+  flat clouds. Select `strategy="multigroup"` to try it. Existing automatic
+  routing stays in place because small clouds can be slower when split.
+- Add experimental [tiled feature kNN](docs/feature-knn-tiled.md) for MPS
+  float32 features with 64 or 128 channels and k up to 256. The separate
+  [3D search for 257–1,024 neighbors](docs/knn-tiled.md) remains private.
+- Reduce device-to-host reads during [flat input validation](docs/flat-stage-timings.md).
+  Reject unresolved negative views before raw Metal reads in FPS, dense
+  kNN and flat/PyG neighbor search, including batch and offset metadata.
+- Record [pretrained DGCNN results](docs/dgcnn-modelnet40.md) on 2,468
+  ModelNet40 test shapes and a [direct versus tiled MPS replay](docs/dgcnn-modelnet40-tiled.md).
+  Top-1 predictions agree across the tested paths. CPU and MPS logits differ.
+- Report [one-million-point index reuse](docs/spatial-reuse.md) and
+  [Chamfer gradient grouping](docs/chamfer-segmented-ablation.md) on M5 Pro.
+  Existing spatial routing and the native scatter backward remain in use.
+
+Software DOI [10.5281/zenodo.25462760](https://doi.org/10.5281/zenodo.25462760).
+
 ## 1.0.1 — 2026-12-20
 
 This patch updates verification and measurement tools. The operator code,
