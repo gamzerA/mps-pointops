@@ -1,0 +1,51 @@
+{
+  "source": {
+    "commit": "3318835eb1e003e8066db0ea2c8023742e109c90",
+    "tree": "fde434da3705fd02129df5da59a800b00d93b306",
+    "sha256": {
+      "bench/probe_voxel_cancellation.py": "26726cc015cbb51f19e4a52878336e3ff0995fbf377d061988497f18dc45cdcb",
+      "mps_pointops/kernels/voxel_pool.metal": "c0c66c5e5474ba9f2357054bbdb6c240ee305efac544e530b339ee31a8ca5c64",
+      "mps_pointops/voxel.py": "15d8b88ecf4a7387598fdd6ca71feab352833bb120d1c569f510f7b5c9ac896a"
+    },
+    "baseline_commit": "b3660ebb422ec672e8105755cf69fb5fdf08d650",
+    "baseline_shader_sha256": "931aedc8cdf12fe17be82f60a005c9d6b8993661889d715154576e0ae73316e6"
+  },
+  "torch": "2.14.1",
+  "macos": "26.5.2",
+  "chip": "Apple M5 Pro",
+  "python": "3.12.13",
+  "mps_fast_math": "0",
+  "mps_fallback": "0",
+  "rtol": 0.0001,
+  "atol": 1e-05,
+  "results": {
+    "sum": {
+      "cases": 200,
+      "inputs_sha256": "65cbc9cf609f951c99e3a3f210fdce515716286facda4677d1f1a7a13deb63c2",
+      "v1.1.0": {
+        "max_abs_error": 3276.800048828125,
+        "failures": 51,
+        "output_sha256": "d6b1e735a3352051dca0961ee0525cae5ccc2ad8139f959f112cd0627ec0a9f1"
+      },
+      "checkout": {
+        "max_abs_error": 1.780688762664795e-06,
+        "failures": 0,
+        "output_sha256": "6d75e821f1b510532a5b630215c57c57234a069eefce65e077e5a8c86a97e9ce"
+      }
+    },
+    "mean": {
+      "cases": 200,
+      "inputs_sha256": "65cbc9cf609f951c99e3a3f210fdce515716286facda4677d1f1a7a13deb63c2",
+      "v1.1.0": {
+        "max_abs_error": 0.033333333830038704,
+        "failures": 40,
+        "output_sha256": "ba34dd69fd87cd67c00f219b6cdd8f60c89089915a9db3f35c03435127936cdf"
+      },
+      "checkout": {
+        "max_abs_error": 2.4835268633283114e-09,
+        "failures": 0,
+        "output_sha256": "4d9ef5cf501e0d4a876b792d028df1cb511c2ba3c89637ec7c7fb807401fc963"
+      }
+    }
+  }
+}
