@@ -33,7 +33,8 @@ must pass its own CI before treating these older passing logs as its result.
 - Flat and dense MPS kNN support at most 256 effective neighbors. The
   experimental explicit BVH is narrower (`K<=32`).
 - Large single-cloud FPS multigroup selection is enabled automatically only
-  for the measured M5 Pro case. Uneven batched multigroup FPS is unfinished.
+  for the measured M5 Pro case. Multi-cloud and uneven-batch multigroup FPS
+  are experimental and require explicit `strategy="multigroup"`.
 - The MPS `chamfer_distance` subset uses float32 and has pinned upstream
   comparisons. Full PyTorch3D input coverage is a separate requirement.
 - Private sparse convolution tests include three fixed `spconv` 2.3.8 CUDA

@@ -150,8 +150,9 @@ def test_multigroup_auto_policy_and_batch_fallback(monkeypatch):
     monkeypatch.setattr(ops, "_fps_auto_multigroup_supported", lambda: False)
     furthest_point_sample(xyz, 8)
     assert libraries == ["fps"]
-    with pytest.raises(ValueError, match="batch size 1"):
-        furthest_point_sample(xyz.repeat(2, 1, 1), 8, strategy="multigroup")
+    libraries.clear()
+    furthest_point_sample(xyz.repeat(2, 1, 1), 8, strategy="multigroup")
+    assert libraries == ["fps_segmented"]
 
 
 def test_invalid_fps_strategy():

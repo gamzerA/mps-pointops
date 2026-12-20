@@ -76,7 +76,8 @@ def furthest_point_sample(
             path only on the measured M5 Pro for one cloud with at least
             500,000 points and two samples. Other hardware and smaller inputs
             use the single-threadgroup path. ``single`` and ``multigroup``
-            override this for measurement. CPU tensors use the reference path.
+            override this for measurement. For B>1, explicit ``multigroup``
+            uses experimental segmented reductions. CPU tensors use the reference path.
 
     Returns:
         (B, npoint) int64 indices into ``xyz``.
@@ -97,7 +98,14 @@ def furthest_point_sample(
     if xyz.dtype != torch.float32:
         raise TypeError(f"xyz must be float32 on MPS, got {xyz.dtype}")
     if strategy == "multigroup" and B > 1 and npoint > 1:
-        raise ValueError("multigroup FPS requires batch size 1; use auto or single for batches")
+        from ._segmented_fps import segmented_fps
+
+        starts = torch.full((B,), start_idx, dtype=torch.long, device=xyz.device)
+        return segmented_fps(
+            xyz.contiguous().view(-1, 3), range(0, B * N + 1, N),
+            range(0, B * npoint + 1, npoint), starts,
+            global_indices=False, skip_near_origin=skip_near_origin,
+        ).view(B, npoint)
 
     use_multigroup = B == 1 and npoint > 1 and (
         strategy == "multigroup" or (

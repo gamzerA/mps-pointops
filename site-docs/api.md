@@ -8,7 +8,7 @@ use float32 inputs and keep their outputs on the input device.
 
 | Call | Input | Result | Boundary |
 | --- | --- | --- | --- |
-| `furthest_point_sample(xyz, npoint, start_idx=0, skip_near_origin=False, *, strategy="auto")` | `[B,N,3]` | `[B,npoint]` int64 indices | Exact smaller-index tie rule. The opt-in `multigroup` path requires `B=1` when sampling more than one point; automatic use is limited to the measured M5 Pro policy. |
+| `furthest_point_sample(xyz, npoint, start_idx=0, skip_near_origin=False, *, strategy="auto")` | `[B,N,3]` | `[B,npoint]` int64 indices | Exact smaller-index tie rule. Explicit `multigroup` supports experimental segmented dispatch for multiple clouds. Automatic selection is limited to the measured single-cloud M5 Pro policy. |
 | `knn(query, ref, k)` | `[B,Q,D]`, `[B,N,D]`, `D>=1` | Euclidean float32 distances and int64 indices, each `[B,Q,k]` | MPS `k<=256`; ties use the smaller reference index. Neighbor selection has no coordinate gradient. |
 | `ball_query(query, ref, radius, K)` | `[B,Q,3]`, `[B,N,3]` | Squared float32 distances and int64 indices, each `[B,Q,K]` | Strict radius, first `K` **in input order**, `(0,-1)` padding. Selected distances propagate coordinate gradients. |
 | `three_nn(unknown, known)` | `[B,N,3]`, `[B,M,3]` | Euclidean float32 distances and int32 indices, each `[B,N,3]` | Requires at least three known points for nonempty queries. Selection and distances do not differentiate coordinates. |
@@ -26,7 +26,10 @@ specifies dtype, padding, lengths, backward, and the cube-filter hint.
 `mps_pointops.flat.fps`, `.knn`, and `.radius` accept `[total_points,D]`
 coordinates with batch vectors or offsets. Their edge result is `[2,E]` with
 row 0 holding global query indices and row 1 holding global reference indices.
-`flat.fps` instead returns global sample indices. `flat.knn` accepts feature
+`flat.fps` instead returns global sample indices. Use `strategy="multigroup"`
+to try [segmented FPS](https://github.com/gamzerA/mps-pointops/blob/main/docs/segmented-fps.md)
+on uneven cloud sizes. The default retains a single threadgroup per cloud.
+`flat.knn` accepts feature
 dimension `D>=1`, while `flat.radius` is 3D. MPS effective kNN width above 256
 raises an error rather than copying the work to CPU. Flat radius uses the
 `torch_cluster` threshold rule, which differs by one ULP from dense Ball Query
