@@ -109,12 +109,16 @@ def _pair_ptrs(
     batch_x: Tensor | None,
     batch_y: Tensor | None,
     batch_size: int | None,
+    *,
+    max_batches: int | None = None,
 ) -> tuple[Tensor, Tensor]:
     explicit_size = _batch_size(batch_size)
     size_x, size_y = _batch_sizes(
         x.device, (batch_x, len(x), "batch_x"), (batch_y, len(y), "batch_y")
     )
     size = max(1, size_x, size_y, explicit_size or 0)
+    if max_batches is not None and size > max_batches:
+        raise ValueError(f"tiled kNN supports at most {max_batches} batch slots")
     if size > 1 and (batch_x is None or batch_y is None):
         raise ValueError("batch_x and batch_y are both required for multiple batches")
     if explicit_size is not None and explicit_size < max(size_x, size_y):
@@ -378,6 +382,30 @@ def knn(
     return _edges(indices)
 
 
+def knn_tiled(
+    x: Tensor,
+    y: Tensor,
+    k: int,
+    batch_x: Tensor | None = None,
+    batch_y: Tensor | None = None,
+    cosine: bool = False,
+    num_workers: int = 1,
+    batch_size: int | None = None,
+) -> Tensor:
+    """Opt in to bounded MPS XYZ kNN with up to 1,024 neighbors per cloud.
+
+    Return global int64 [query, reference] edges in query-major order.
+    Each active cloud selects min(k, reference count), sorted by computed
+    squared distance and then original reference ID. See docs/flat-tiled-knn.md
+    for input and workspace limits. This does not change knn or knn_graph.
+    """
+    from . import _flat_tiled_knn as tiled
+
+    tiled.check_arguments(x, y, k, cosine, num_workers)
+    px, py = _pair_ptrs(x, y, batch_x, batch_y, batch_size, max_batches=tiled.MAX_BATCHES)
+    return tiled.search(x, y, px, py, k)
+
+
 def radius(
     x: Tensor,
     y: Tensor,
@@ -474,4 +502,4 @@ def radius_graph(
     return _graph_edges(edges, loop, flow)
 
 
-__all__ = ["fps", "knn", "radius", "knn_graph", "radius_graph"]
+__all__ = ["fps", "knn", "knn_tiled", "radius", "knn_graph", "radius_graph"]

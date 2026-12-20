@@ -104,3 +104,22 @@ def test_query_batch_without_reference_batch_uses_all_references():
     expected = [[0, 1], [0, 1]]
     assert torch.ops.pyg.knn(x, y, None, ptr_y, 1).cpu().tolist() == expected
     assert torch.ops.pyg.radius(x, y, None, ptr_y, 1.0, 2).cpu().tolist() == expected
+
+
+def test_opt_in_tiled_pointer_search_preserves_dispatch_contract():
+    pyg.register_mps()
+    x = torch.arange(514, dtype=torch.float32)[:, None].expand(-1, 3).contiguous()
+    y = x[[0, 301]]
+    px = torch.tensor([0, 257, 257, 514])
+    py = torch.tensor([0, 1, 1, 2])
+    # Compare identical global edges with the actual CPU pyg-lib operator.
+    # Integer distances are exact. The CPU operator can permute equal keys.
+    expected = torch.ops.pyg.knn(x, y, px, py, 257)
+    args = tuple(a.to("mps") for a in (x, y, px, py))
+    actual = pyg.knn_tiled(*args, 257)
+    assert torch.equal(actual.cpu()[0], expected[0])
+    assert torch.equal(actual.cpu()[1].view(2, -1).sort().values,
+                       expected[1].view(2, -1).sort().values)
+    assert torch.equal(pyg.knn_tiled(*args, 1), torch.ops.pyg.knn(*args, 1))
+    with pytest.raises(ValueError, match="effective k must be at most 256"):
+        torch.ops.pyg.knn(*args, 257)
