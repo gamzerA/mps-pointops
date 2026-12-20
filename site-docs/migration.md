@@ -6,6 +6,20 @@ source. Pin a tag in experiments and cite its **version DOI**. The
 series; the [release list](https://github.com/gamzerA/mps-pointops/releases)
 identifies the published code snapshot.
 
+## Moving from v1.1.0 to v1.2.0
+
+Existing calls retain their limits and dispatch. For XYZ neighborhoods
+larger than 256 on MPS, import `knn_tiled` from `mps_pointops`. The dense
+call requires 257 to 1,024 neighbors and enough references in each cloud.
+For uneven batches, use `flat.knn_tiled` with batch IDs or `pyg.knn_tiled`
+with CSR offsets. Each clips the request to the local reference count.
+Neither changes global registration. The [API table](api.md) links to
+the input bounds and memory budgets.
+
+The optional `fused_csr` voxel backend keeps additional rounding residuals.
+Expect changed floating-point values and timing on cancellation-heavy
+inputs. The default pooling backend remains `index_add`.
+
 ## Moving from v1.0.1 to v1.1.0
 
 Existing FPS and kNN calls keep their default dispatch. To split large,
@@ -17,7 +31,7 @@ remain local to the cloud.
 For 64- or 128-channel float32 MPS features, import
 `tiled_knn` from `mps_pointops.feature_knn` to try the experimental
 forward-only search. The ordinary dense, flat and PyG MPS kNN limit stays
-at 256 effective neighbors. The private large-k kernel has no public API.
+at 256 effective neighbors. The large-k kernel was private in v1.1.0.
 
 FPS, dense kNN and flat/PyG neighbor kernels read raw Metal buffers.
 These paths reject lazy negative views with `TypeError` before dispatch,

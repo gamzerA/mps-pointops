@@ -3,11 +3,11 @@ import { mountMortonFormula, mountOperatorDerivation } from './formula-animation
 import { mountComputeField } from './compute-field.js?rev=20261002h';
 import { mountViewRouter } from './view-router.js';
 import { mountExecutionStory, mountPhaseStory } from './narratives.js?rev=20261002y';
-import { mountCapabilityMap } from './capability-map.js?rev=1.1.0';
+import { mountCapabilityMap } from './capability-map.js?rev=1.2.0';
 import { mountEcosystemPanels } from './ecosystem-panels.js?rev=20261002j';
 import { mountMethodsPanels } from './methods-panels.js?rev=20261002b';
-import { mountMeasurementsDashboard } from './measurements-dashboard.js?rev=1.1.0';
-import { applyPageCopy } from './page-copy.js?rev=1.1.0';
+import { mountMeasurementsDashboard } from './measurements-dashboard.js?rev=1.2.0';
+import { applyPageCopy } from './page-copy.js?rev=1.2.0';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];

@@ -47,9 +47,9 @@ keep their feature scale in a finite-distance range. The existing `D=3`
 kernels have their separately documented behavior.
 
 The default dense, flat and PyG MPS kNN entry points raise a `ValueError`
-when effective `k > 256`. The [private large-k prototype](knn-tiled.md)
-is separate. MPS neighbor kernels reject inputs with a lazy negative bit
-before reading raw storage. Flat and PyG effective `k` is
+when effective `k > 256`. Use the explicit [dense](knn-tiled.md) or
+[flat/CSR](flat-tiled-knn.md) tiled interfaces for larger XYZ neighborhoods. MPS neighbor kernels reject inputs with a lazy negative bit
+before reading raw storage. Default flat and PyG effective `k` is
 `min(k, len(x))`; dense kNN requires `k <= N`. CPU tensors continue to use
 the PyTorch reference implementation for larger requests. `cosine=True` is
 unsupported.

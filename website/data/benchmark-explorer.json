@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "asOf": "2026-10-02",
-  "publishedPackageVersion": "1.1.0",
-  "publishedPackageTag": "v1.1.0",
+  "publishedPackageVersion": "1.2.0",
+  "publishedPackageTag": "v1.2.0",
   "records": [
     {
       "id": "m5-dense-fps-20000",
