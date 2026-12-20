@@ -117,6 +117,10 @@ PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=1 \
 
 ## Performance and packaging
 
+The separate [opt-in tiled dense experiment](feature-knn-tiled.md) covers
+D=64 and D=128 on MPS. It leaves the default kernels and the original
+measurements below unchanged.
+
 The [synchronized benchmark script](../bench/bench_feature_knn.py) records
 public API timing on the M5 Pro in separate Safe/Fast processes, with four
 warmups and 20 timed calls per case. Each MPS timing includes dispatch,
