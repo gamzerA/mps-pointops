@@ -163,7 +163,18 @@ test('install, header and software DOI agree without relabeling historical recor
   assert.equal(installation, `python -m pip install mps-pointops==${publishedVersion}`);
   assert.ok(html.includes(`id="install-command">${installation}</code>`));
   assert.ok(html.includes(`id="version-pill">v${publishedVersion}</span>`));
-  assert.match(html, /zenodo\.25462760"[^>]*data-measure-copy="doiLink"/);
+  assert.ok(html.includes(`./src/app.js?rev=${publishedVersion}`));
+  assert.match(html, /zenodo\.25464833"[^>]*data-measure-copy="doiLink"/);
   assert.match(html, /zenodo\.23113332"[^>]*>Research preprint/);
   assert.ok(html.includes(`Historical evidence · ${data.meta.snapshotDate} · ${mainMergeCommit.slice(0, 8)}`));
+});
+
+test('the install view links opt-in XYZ and voxel contracts to the pinned package', () => {
+  const base = `https://github.com/gamzerA/mps-pointops/blob/v${data.meta.publishedVersion}/docs/`;
+  for (const path of ['knn-tiled.md', 'flat-tiled-knn.md', 'voxel-fused-benchmark.md#four-level-compensation']) {
+    assert.ok(html.includes(`href="${base}${path}"`), path);
+  }
+  assert.match(html, /Standard dense <code>knn<\/code> keeps its 256-neighbor limit/);
+  assert.match(html, /min\(k, references\) ≤ 1,024 in each queried cloud/);
+  assert.match(html, /The default remains <code>index_add<\/code>/);
 });
