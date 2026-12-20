@@ -49,7 +49,9 @@ test('capability data pins the merged source separately from the published packa
   assert.equal(data.items.find(item => item.id === 'pointcept').releaseStatus, 'experimental');
   assert.equal(data.items.find(item => item.id === 'sparse-3d').validationStatus, 'model-fixture');
   for (const item of data.items) {
-    assert.ok(item.releaseScope.ko && item.releaseScope.en);
+    for (const lang of ['en', 'ko']) {
+      assert.ok(item.releaseScope[lang].includes(`v${data.source.publishedVersion}`), item.id);
+    }
     assert.ok(item.fixture.ko && item.fixture.en);
     assert.ok(item.limitations.ko && item.limitations.en);
     assert.ok(item.evidence.every(record => record.path.startsWith('docs/')));
@@ -96,6 +98,8 @@ test('selection and KO/EN switch update details without conflating release and v
     assert.equal(map.select('missing'), false);
     assert.equal(map.select('dgcnn'), true);
     assert.match(root.children[2].textContent, /synthetic 64-point fixture only/);
+    assert.match(root.children[2].textContent, /v1\.1\.0 record/);
+    assert.match(root.children[2].textContent, /Tiled feature kNN is forward-only with k≤256/);
     const links = descendants(root).filter(element => element.tagName === 'a');
     assert.deepEqual(links.map(a => a.href.split('/blob/')[1]), [
       `${data.source.mainCommit}/docs/feature-knn.md`,

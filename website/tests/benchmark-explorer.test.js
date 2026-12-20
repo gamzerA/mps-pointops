@@ -24,7 +24,7 @@ function series(record, id) {
 
 test('every displayed card is measured and links a bundled raw file', () => {
   assert.equal(data.schemaVersion, 1);
-  assert.equal(data.publishedPackageVersion, '1.1.0');
+  assert.equal(data.publishedPackageVersion, '1.2.0');
   assert.equal(new Set(data.records.map(record => record.id)).size, data.records.length);
   assert.ok(data.records.some(record => record.hardware === 'Apple M1'));
   assert.ok(data.records.every(record => record.availability === 'released-code-snapshot'));
