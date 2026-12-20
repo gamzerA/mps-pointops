@@ -105,3 +105,66 @@ def test_pyg_direct_strided_ptr_checked_once(monkeypatch):
         pyg._radius_mps(x, x, ptr[:0], ptr[:0])
     with pytest.raises(ValueError, match="ptr_y is required"):
         pyg._knn_mps(x, x, ptr, None)
+
+
+@mps
+@pytest.mark.parametrize("strided", [False, True])
+def test_mps_lazy_negative_search_operands_rejected_before_conversion(strided):
+    x = torch.arange(24, device="mps", dtype=torch.float32).reshape(8, 3)
+    if strided:
+        x = x[1::2]
+    neg = torch._neg_view(x)
+    assert neg.is_neg()
+    for refs, queries in ((neg, x), (x, neg)):
+        for op in (flat.knn, flat.radius):
+            with pytest.raises(TypeError, match="lazy negative"):
+                op(refs, queries, 1)
+        for op in (pyg._knn_mps, pyg._radius_mps):
+            with pytest.raises(TypeError, match="lazy negative"):
+                op(refs, queries)
+    with pytest.raises(TypeError, match="lazy negative"):
+        flat.fps(neg, random_start=False, strategy="multigroup")
+
+
+@mps
+def test_mps_lazy_negative_metadata_rejected_before_dispatch(monkeypatch):
+    from mps_pointops import _flat_fps_mps, _segmented_fps, furthest_point_sample
+
+    def no_shader(*args):
+        pytest.fail("lazy negative tensor reached a raw Metal dispatch")
+
+    monkeypatch.setattr(_flat_fps_mps, "_shader_library", no_shader)
+    monkeypatch.setattr(_flat_search_mps, "_library", no_shader)
+    monkeypatch.setattr(_segmented_fps.ops, "_library", no_shader)
+    x = torch.zeros((4, 3), device="mps")
+    ptr = torch.tensor([0, 2, 4], device="mps")
+    neg_ptr = torch._neg_view(-ptr)
+    neg_batch = torch._neg_view(torch.tensor([0, 0, -1, -1], device="mps"))
+    for op in (pyg._knn_mps, pyg._radius_mps):
+        for pair in ((neg_ptr, ptr), (ptr, neg_ptr)):
+            with pytest.raises(TypeError, match="lazy negative"):
+                op(x, x, *pair)
+    for strategy in ("single", "multigroup"):
+        for dtype in (torch.int32, torch.int64):
+            with pytest.raises(TypeError, match="lazy negative"):
+                flat.fps(x, ptr=torch._neg_view(-ptr.to(dtype)), strategy=strategy)
+        with pytest.raises(TypeError, match="lazy negative"):
+            flat.fps(x, batch=neg_batch, strategy=strategy)
+    with pytest.raises(TypeError, match="lazy negative"):
+        furthest_point_sample(torch._neg_view(x.view(2, 2, 3)), 2, strategy="multigroup")
+    starts = torch.tensor([0, 1], device="mps")
+    with pytest.raises(TypeError, match="lazy negative"):
+        _flat_fps_mps.fps_flat(x, ptr, neg_ptr, starts)
+    with pytest.raises(TypeError, match="lazy negative"):
+        _segmented_fps.segmented_fps(
+            x, [0, 2, 4], [0, 2, 4], torch._neg_view(-starts),
+            global_indices=True, skip_near_origin=False,
+        )
+
+
+def test_cpu_lazy_negative_keeps_reference_behavior():
+    x = torch.tensor([[1.0, 0, 0], [-1.0, 0, 0]])
+    ptr = torch._neg_view(torch.tensor([0, -2]))
+    neg = torch._neg_view(x)
+    assert torch.equal(flat.knn(neg, x, 1), flat.knn(-x, x, 1))
+    assert torch.equal(flat.fps(neg, ptr=ptr, random_start=False), torch.tensor([0]))

@@ -2,6 +2,7 @@
 include CHANGELOG.md
 include CONTRIBUTING.md
 include CITATION.cff
+include tests/fixtures/spatial-replay/flat_search_mps.py.txt
 graft docs
 graft bench
 graft examples

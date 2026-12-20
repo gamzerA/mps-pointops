@@ -46,8 +46,10 @@ float32 square/sum and become invalid; callers needing valid neighbors must
 keep their feature scale in a finite-distance range. The existing `D=3`
 kernels have their separately documented behavior.
 
-All MPS kNN entry points now raise a `ValueError` when effective `k > 256`;
-none silently switches to PyTorch search. Flat and PyG effective `k` is
+The default dense, flat and PyG MPS kNN entry points raise a `ValueError`
+when effective `k > 256`. The [private large-k prototype](knn-tiled.md)
+is separate. MPS neighbor kernels reject inputs with a lazy negative bit
+before reading raw storage. Flat and PyG effective `k` is
 `min(k, len(x))`; dense kNN requires `k <= N`. CPU tensors continue to use
 the PyTorch reference implementation for larger requests. `cosine=True` is
 unsupported.
@@ -164,9 +166,10 @@ second project benchmark using the GPU, the raw timed samples vary widely:
 for example, Safe native Q=N=1,024 D=128 ranged from `1.070` to `7.293 ms`,
 and Fast native D=64 ranged from `0.562` to `1.671 ms`. The Safe large D=128
 median is slower than the MPS `cdist+topk` control. Other individual cases
-reverse that ordering. The direct path is a numerical baseline; a
-tiled/vectorized D=128 path and controlled repeated performance experiments
-remain follow-ups. No general GPU or CPU speedup is claimed.
+reverse that ordering. The direct path provides a numerical baseline.
+See the [tiled D=64/128 experiment](feature-knn-tiled.md) for matched
+measurements and the [DGCNN comparison](dgcnn-modelnet40-tiled.md) for
+classification results. Other devices and workloads may differ.
 
 An isolated pre-release sdist and wheel build was checked against the source
 byte hash:

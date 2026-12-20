@@ -50,6 +50,10 @@ def _check_inputs(
         raise ValueError("x and y must be on the same MPS device")
     if ptr_x.ndim != 1 or ptr_y.ndim != 1 or ptr_x.shape != ptr_y.shape or not ptr_x.numel():
         raise ValueError("ptr_x and ptr_y must have the same nonempty 1-D shape")
+    # Public callers pass the original views. A contiguous tensor can still
+    # have a lazy negative bit that the raw Metal buffer cannot represent.
+    if x.is_neg() or y.is_neg() or ptr_x.is_neg() or ptr_y.is_neg():
+        raise TypeError("flat search tensors must not have the lazy negative bit set on MPS")
     pointers = (("ptr_x", ptr_x, x.shape[0]), ("ptr_y", ptr_y, y.shape[0]))
     summaries = []
     for name, ptr, _ in pointers:

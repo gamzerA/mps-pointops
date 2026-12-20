@@ -239,3 +239,23 @@ test('M5 Instruments summary agrees with the target-only capture evidence',
     assert.equal(evidence.runtimeOccupancyStatus, 'uncollected');
     assert.equal(evidence.physicalGpuPeakStatus, 'pending');
   });
+
+test('DGCNN separates CPU predictions and direct versus tiled MPS logits',
+  { skip: !haveSource && 'Set MPS_POINTOPS_SOURCE_ROOT to the local source checkout' },
+  () => {
+    const capabilities = JSON.parse(readFileSync(new URL('../data/capabilities.json', import.meta.url)));
+    const dgcnn = capabilities.items.find(item => item.id === 'dgcnn');
+    for (const link of dgcnn.evidence) assert.ok(existsSync(join(sourceRoot, link.path)));
+    const read = path => JSON.parse(readFileSync(join(sourceRoot, 'docs/parity', path), 'utf8'));
+    for (const mode of ['safe', 'fast']) {
+      const { results } = read(`dgcnn-modelnet40-m5-pro-${mode}.json`);
+      const tiled = read(`dgcnn-tiled/${mode}.json`);
+      assert.equal(results.prediction_disagreements, 0);
+      assert.equal(results.cpu.predictions_sha256, tiled.tiled.predictions_sha256);
+      assert.equal(tiled.logit_mismatches, 0);
+      assert.ok(dgcnn.fixture.en.includes(`${results.cpu.correct.toLocaleString('en-US')} of ${results.cpu.samples.toLocaleString('en-US')}`));
+      assert.ok(dgcnn.fixture.en.includes(`${(results.cpu.accuracy * 100).toFixed(4)}%`));
+      assert.ok(dgcnn.forward.en.includes(`${tiled.logits.toLocaleString('en-US')} logits`));
+      assert.ok(dgcnn.limitations.en.includes(results.max_abs_logit_difference.toFixed(6)));
+    }
+  });

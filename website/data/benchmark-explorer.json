@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "asOf": "2026-10-02",
-  "publishedPackageVersion": "1.0.0",
-  "publishedPackageTag": "v1.0.0",
+  "publishedPackageVersion": "1.1.0",
+  "publishedPackageTag": "v1.1.0",
   "records": [
     {
       "id": "m5-dense-fps-20000",
@@ -933,7 +933,7 @@
         "cleanSource": true,
         "sourceHashesRecorded": true
       },
-      "caution": "Historical source measurement of the bounded spatial path now included in v1.0.0. BVH is opt-in; Auto may select scan. This is not a fresh timing of the released wheel."
+      "caution": "Historical source measurement of the bounded spatial path included in v1.0.0. BVH is opt-in. Auto may select scan. This is not a fresh timing of the released wheel."
     },
     {
       "id": "spatial-knn-coincident-1m-q65536",
@@ -1000,7 +1000,7 @@
         "cleanSource": true,
         "sourceHashesRecorded": true
       },
-      "caution": "Historical source measurement of the bounded spatial path now included in v1.0.0. BVH is opt-in; Auto may select scan. This is not a fresh timing of the released wheel."
+      "caution": "Historical source measurement of the bounded spatial path included in v1.0.0. BVH is opt-in. Auto may select scan. This is not a fresh timing of the released wheel."
     },
     {
       "id": "spatial-radius-uniform-independent-1m-q65536",
@@ -1068,7 +1068,7 @@
         "cleanSource": true,
         "sourceHashesRecorded": true
       },
-      "caution": "Historical source measurement of the bounded spatial path now included in v1.0.0. BVH is opt-in; Auto may select scan. This is not a fresh timing of the released wheel."
+      "caution": "Historical source measurement of the bounded spatial path included in v1.0.0. BVH is opt-in. Auto may select scan. This is not a fresh timing of the released wheel."
     }
   ]
 }

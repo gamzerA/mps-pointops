@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "meta": {
     "project": "mps-pointops",
-    "publishedVersion": "1.0.0",
+    "publishedVersion": "1.1.0",
     "mainMergeCommit": "ac3789ceaa341f9801658409203a70214327f8bf",
     "developmentSourceCommit": "62fcc0f295e127be47a475fbc122d4de686b4c58",
     "snapshotDate": "2026-10-02",
@@ -12,7 +12,7 @@
       "status": "pending"
     },
     "license": "Project Apache-2.0; Ball Query portions MIT",
-    "installation": "python -m pip install mps-pointops==1.0.0"
+    "installation": "python -m pip install mps-pointops==1.1.0"
   },
   "demo": {
     "mortonBitsPerAxis": 21,

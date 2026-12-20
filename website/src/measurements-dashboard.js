@@ -16,12 +16,12 @@ const COPY = {
     detailsTitle: '측정 조건과 근거',
     close: '닫기',
     proofTitle: '출처와 아직 남은 범위',
-    releaseLabel: '공개 패키지',
+    releaseLabel: '소프트웨어 버전',
     doiLink: '버전 DOI ↗',
     measurementSourceLabel: '현재 측정 소스',
     testSourceLabel: 'Safe/Fast 테스트 소스',
-    boundary: '정확한 물리 GPU 메모리 피크는 미측정입니다. v1.0.0의 BVH는 제한된 입력을 위한 선택 경로입니다.',
-    boundaryM1: 'M1 8GB의 과거 100만 점 실측은 opt-in BVH와 scan을 비교합니다. Auto는 여섯 조건 모두 scan을 선택했습니다. 배포된 v1.0.0 wheel의 재측정값은 아닙니다.',
+    boundary: '정확한 물리 GPU 메모리 피크는 미측정입니다. SpatialIndex의 BVH는 제한된 입력을 위한 선택 경로입니다.',
+    boundaryM1: 'M1 8GB의 과거 100만 점 실측은 opt-in BVH와 scan을 비교합니다. Auto는 여섯 조건 모두 scan을 선택했습니다.',
     queryTime: '동일 기록의 쿼리 시간',
     queryNote: '막대 길이는 선택한 한 기록 안에서만 비교합니다. 빌드 시간은 포함하지 않습니다.',
     queryNoteM1: '사전 적재한 MPS 입력의 동기화된 쿼리 중앙값입니다. 인덱스 빌드·전송·컴파일은 제외합니다. Auto는 M1에서 scan입니다.',
@@ -75,12 +75,12 @@ const COPY = {
     detailsTitle: 'Conditions and evidence',
     close: 'Close',
     proofTitle: 'Sources and open limits',
-    releaseLabel: 'Published package',
+    releaseLabel: 'Software version',
     doiLink: 'Version DOI ↗',
     measurementSourceLabel: 'Selected measurement source',
     testSourceLabel: 'Safe/Fast test source',
-    boundary: 'Exact physical GPU memory peak remains unmeasured. v1.0.0 includes a bounded, opt-in BVH path.',
-    boundaryM1: 'M1 8 GB historical measurements compare opt-in BVH with scan at 1M points. Auto selected scan in all six fixtures. These are source-pinned runs, not new v1.0.0 wheel timings.',
+    boundary: 'Exact physical GPU memory peak remains unmeasured. SpatialIndex offers BVH as a bounded, opt-in path.',
+    boundaryM1: 'M1 8 GB historical measurements compare opt-in BVH with scan at 1M points. Auto selected scan in all six fixtures.',
     queryTime: 'Query time in one record',
     queryNote: 'Bar lengths compare only within this record. Build time is excluded.',
     queryNoteM1: 'Synchronized query medians on preloaded MPS inputs. Build, transfer, and compilation are excluded. Auto selected scan on M1; a 3 px mark reveals subpixel bars.',
@@ -235,7 +235,7 @@ function renderDetail(root, model, language) {
   }
   const note = element('p', 'measurement-detail-note', record.scope === 'research-prototype'
     ? (language === 'ko' ? '연구 시제품의 기록입니다. 공개 패키지의 성능으로 해석하지 마세요.' : 'This is a research prototype record, not published-package performance.')
-    : (language === 'ko' ? 'v1.0.0에 포함된 경로의 과거 소스 실측입니다. 배포 wheel의 재측정값이 아닙니다.' : 'Historical source measurement of a path included in v1.0.0; not a fresh benchmark of the released wheel.'));
+    : (language === 'ko' ? 'v1.0.0에 포함된 경로의 과거 소스 실측입니다. 배포 wheel의 재측정값이 아닙니다.' : 'This record measures an earlier source snapshot of the spatial path included in v1.0.0.'));
   body.replaceChildren(list, links, note);
 }
 

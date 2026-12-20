@@ -3,7 +3,7 @@
   "source": {
     "repository": "gamzerA/mps-pointops",
     "mainCommit": "ac3789ceaa341f9801658409203a70214327f8bf",
-    "publishedVersion": "1.0.0",
+    "publishedVersion": "1.1.0",
     "snapshotDate": "2026-10-02"
   },
   "items": [
@@ -19,8 +19,8 @@
         "three_interpolate"
       ],
       "releaseScope": {
-        "ko": "v1.0.0에 연산자가 포함되어 있습니다. three_nn과 three_interpolate는 실험적 API이며 원본 PointNet++ 전체의 드롭인 대체는 아닙니다.",
-        "en": "The operators ship in v1.0.0. three_nn and three_interpolate are experimental APIs, not a drop-in replacement for all of PointNet++."
+        "ko": "v1.1.0에 연산자가 포함되어 있습니다. three_nn과 three_interpolate는 실험적 API이며 원본 PointNet++ 전체의 드롭인 대체는 아닙니다.",
+        "en": "In v1.1.0, three_nn and three_interpolate remain experimental. Coverage is limited to the listed operators."
       },
       "fixture": {
         "ko": "고정 합성 1,152점 SSG 세그멘테이션 1건을 원본 CUDA 확장과 대조했습니다. eval 모드 순방향과 손실 역전파가 허용오차 안에서 일치했습니다.",
@@ -72,8 +72,8 @@
         "Pointclouds input"
       ],
       "releaseScope": {
-        "en": "v1.0.0 includes the explicit Ball Query adapter and bounded Chamfer API with L1, squared-L2, normal loss, and optional Pointclouds inputs. It does not replace installed PyTorch3D.",
-        "ko": "v1.0.0은 명시적 Ball Query 어댑터와 L1·squared-L2·법선 손실·선택적 Pointclouds 입력의 한정된 Chamfer API를 포함합니다. 설치된 PyTorch3D를 교체하지 않습니다."
+        "en": "v1.1.0 includes the explicit Ball Query adapter and bounded Chamfer API with L1, squared-L2, normal loss, and optional Pointclouds inputs. It does not replace installed PyTorch3D.",
+        "ko": "v1.1.0은 명시적 Ball Query 어댑터와 L1·squared-L2·법선 손실·선택적 Pointclouds 입력의 한정된 Chamfer API를 포함합니다. 설치된 PyTorch3D를 교체하지 않습니다."
       },
       "fixture": {
         "ko": "Ball Query는 CPU 패리티 스위트, Chamfer는 고정된 공식 PyTorch3D CPU 오라클의 유한 float32 사례와 대조했습니다. PyTorch3D 모델 전체 검증은 아닙니다.",
@@ -148,8 +148,8 @@
         "avg_pool"
       ],
       "releaseScope": {
-        "ko": "v1.0.0의 PyG 2.8 등록은 고정된 pyg-lib 스키마와 연산자 부분집합에 한정됩니다. torch_cluster 레거시 shim은 별도 경로입니다.",
-        "en": "The v1.0.0 PyG 2.8 registration covers a pinned pyg-lib schema and operator subset. The legacy torch_cluster shim is a separate path."
+        "ko": "v1.1.0의 PyG 2.8 등록은 고정된 pyg-lib 스키마와 연산자 부분집합에 한정됩니다. torch_cluster 레거시 shim은 별도 경로입니다.",
+        "en": "The v1.1.0 PyG 2.8 registration covers a pinned pyg-lib schema and operator subset. The legacy torch_cluster shim is a separate path."
       },
       "fixture": {
         "ko": "M5 Pro에서 GCN·GraphSAGE·GAT를 고정된 12노드 합성 그래프로 순방향·역전파 실행했습니다. 풀링·격자 경로는 별도 유한 float32 사례로 검증했습니다.",
@@ -206,29 +206,29 @@
         "EdgeConv"
       ],
       "releaseScope": {
-        "ko": "v1.0.0의 고차원 Metal kNN을 사용할 수 있습니다. 원본 DGCNN 모델은 검증 하네스에서 CUDA 장치 생성과 kNN 호출만 메모리상으로 바꿨습니다.",
-        "en": "v1.0.0 ships high-dimensional Metal kNN. The pinned original DGCNN model needed in-memory substitutions for its CUDA device creation and kNN call in the validation harness."
+        "ko": "v1.1.0은 D=64·128에서 타일형 kNN을 선택할 수 있습니다. 원본 모델에서 CUDA 장치 지정과 kNN 호출만 메모리상으로 바꿨습니다.",
+        "en": "v1.1.0 adds opt-in tiled kNN for D=64 and 128. The test harness adapts the upstream CUDA device and kNN call in memory."
       },
       "fixture": {
-        "ko": "고정된 합성 64점 분류 모델 1건의 네 이웃 탐색 단계에서 CPU/MPS 인덱스 4,096칸과 순방향·역전파를 대조했습니다.",
-        "en": "One fixed synthetic 64-point classification fixture compared 4,096 CPU/MPS neighbor slots across four graph stages plus forward and backward results."
+        "ko": "사전학습 DGCNN의 ModelNet40 테스트 미러 2,468건 중 2,295건 정답(92.9903%). 입력은 형상당 1,024점, k=20입니다.",
+        "en": "Pretrained DGCNN classified 2,295 of 2,468 mirrored ModelNet40 test shapes correctly (92.9903%). Each shape used 1,024 points and k=20."
       },
       "forward": {
         "status": "validated",
-        "ko": "합성 사례의 이웃 인덱스·로짓 대조 통과.",
-        "en": "Neighbor indices and logits passed on the synthetic fixture."
+        "ko": "CPU와 MPS의 예측 클래스가 모두 같았습니다. 각 모드에서 직접 경로와 타일형 MPS의 로짓 98,720개가 일치했습니다.",
+        "en": "CPU and MPS top-1 classes agreed. Direct and tiled MPS matched on all 98,720 logits within each math mode."
       },
       "backward": {
         "status": "validated",
-        "ko": "입력·파라미터 기울기 대조 통과.",
-        "en": "Input and parameter gradients passed the comparison."
+        "ko": "64점 합성 사례에서만 입력·파라미터 기울기를 대조했습니다.",
+        "en": "Input and parameter gradients passed on a separate synthetic 64-point fixture only."
       },
       "hardware": [
         "Apple M5 Pro"
       ],
       "limitations": {
-        "ko": "ModelNet 정확도, 전체 학습, 원본 CUDA 대조, 다른 크기·동률 사례는 확인하지 않았습니다. kNN 선택 자체는 비미분이며 MPS k≤256입니다.",
-        "en": "ModelNet accuracy, full training, original CUDA parity, other sizes, and near ties are unverified. kNN selection is non-differentiable and MPS is limited to k≤256."
+        "ko": "CPU와 MPS의 최대 로짓 차이는 0.141080입니다. 학습 수렴과 CUDA 대조는 미검증입니다. 타일형 특징 kNN은 순방향 k≤256에 한정합니다.",
+        "en": "CPU–MPS logits differed by up to 0.141080. Training and CUDA parity remain open. Tiled feature kNN is forward-only with k≤256."
       },
       "evidence": [
         {
@@ -237,6 +237,22 @@
             "en": "Feature kNN and DGCNN validation"
           },
           "path": "docs/feature-knn.md"
+        },
+        {
+          "label": {
+            "ko": "ModelNet40 평가",
+            "en": "ModelNet40 results"
+          },
+          "path": "docs/dgcnn-modelnet40.md",
+          "tag": "v1.1.0"
+        },
+        {
+          "label": {
+            "ko": "직접·타일형 대조",
+            "en": "Direct vs tiled"
+          },
+          "path": "docs/dgcnn-modelnet40-tiled.md",
+          "tag": "v1.1.0"
         }
       ]
     },
@@ -253,8 +269,8 @@
         "interpolation"
       ],
       "releaseScope": {
-        "ko": "v1.0.0에서 opt-in Pointcept v1.2.1 PTv1 Seg26 pointops 호출의 다섯 함수 부분집합을 제공합니다.",
-        "en": "v1.0.0 provides an opt-in five-call pointops subset for Pointcept v1.2.1 PTv1 Seg26."
+        "ko": "v1.1.0에서 opt-in Pointcept v1.2.1 PTv1 Seg26 pointops 호출의 다섯 함수 부분집합을 제공합니다.",
+        "en": "v1.1.0 provides an opt-in five-call pointops subset for Pointcept v1.2.1 PTv1 Seg26."
       },
       "fixture": {
         "ko": "M5 Pro에서 고정된 두 구름 Seg26 eval 사례와 동률이 많은 선형 격자 사례의 CPU/MPS 순방향·1차 역전파를 Safe/Fast로 대조했습니다.",
@@ -299,8 +315,8 @@
         "keyed SparseInverseConv3d"
       ],
       "releaseScope": {
-        "en": "v1.0.0 contains private, bounded sparse-convolution experiments. These modules are outside the public API freeze and do not install a spconv replacement.",
-        "ko": "v1.0.0 소스에는 제한된 비공개 희소 합성곱 실험 모듈이 포함됩니다. 공개 API 동결 범위 밖이며 spconv 대체 패키지를 설치하지 않습니다."
+        "en": "v1.1.0 contains private, bounded sparse-convolution experiments. These modules are outside the public API freeze and do not install a spconv replacement.",
+        "ko": "v1.1.0 소스에는 제한된 비공개 희소 합성곱 실험 모듈이 포함됩니다. 공개 API 동결 범위 밖이며 spconv 대체 패키지를 설치하지 않습니다."
       },
       "fixture": {
         "en": "M5 Pro ran pinned OpenPCDet backbone/UNet diagnostic fixtures. M1 passed 92 sparse tests per math mode. Three tiny RTX 2080 spconv 2.3.8 oracle fixtures separately checked CPU-reference outputs and first gradients.",

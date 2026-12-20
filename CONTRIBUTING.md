@@ -93,7 +93,10 @@ versions and commands if they change.
 
 ## Release archival and DOI lineage
 
-This project prioritizes one Zenodo DOI lineage. The
+The [v1.1.0 record](https://zenodo.org/records/25462760) uses version DOI
+`10.5281/zenodo.25462760`. The
+[v1.0.1 archive](https://zenodo.org/records/25419936) uses version DOI
+`10.5281/zenodo.25419936`. The
 [v1.0.0 archive](https://zenodo.org/records/23107348) has version DOI
 `10.5281/zenodo.23107348`. The
 [v0.8.0 archive](https://zenodo.org/records/23092167) has version DOI
@@ -107,15 +110,14 @@ This project prioritizes one Zenodo DOI lineage. The
 [v0.4.0 archive](https://zenodo.org/records/23078860) has version DOI
 `10.5281/zenodo.23078860`; the earlier
 [v0.3.0 archive](https://zenodo.org/records/23076058) has version DOI
-`10.5281/zenodo.23076058`. All seven belong to concept DOI
+`10.5281/zenodo.23076058`. These versions belong to concept DOI
 `10.5281/zenodo.23076057`.
 The README badge uses the concept DOI; papers and `CITATION.cff` cite the
 specific release's version DOI.
 
 The proposed v0.9.0 and v0.10.0 milestones were development targets, not
-published releases. A combined v1.0.0 release may follow v0.8.0 directly if
-its changelog and support matrix identify the tested public API subset and
-keep unfinished research paths experimental. Do not create empty intermediate
+published releases. The combined v1.0.0 release followed v0.8.0 directly.
+Its changelog and support matrix identify the tested public API subset. Do not create empty intermediate
 tags or imply that every proposed phase was completed. The v1.0.0 public API
 freeze applies only to documented, tested behavior, not private modules.
 

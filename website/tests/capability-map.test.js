@@ -66,6 +66,9 @@ test('invalid status, missing translation, and path traversal are rejected', () 
   const traversal = structuredClone(data);
   traversal.items[0].evidence[0].path = 'docs/../secrets.md';
   assert.throws(() => validateCapabilities(traversal), /Invalid evidence/);
+  const badTag = structuredClone(data);
+  badTag.items[0].evidence[0].tag = 'v1.1.0/../main';
+  assert.throws(() => validateCapabilities(badTag), /Invalid evidence/);
 });
 
 test('selection and KO/EN switch update details without conflating release and validation', () => {
@@ -75,7 +78,7 @@ test('selection and KO/EN switch update details without conflating release and v
     const root = new FakeElement('div');
     const map = mountCapabilityMap(root, data);
     assert.equal(map.getSelectedId(), 'pointnet2');
-    assert.ok(root.children[0].textContent.includes(`PyPI ${data.source.publishedVersion} / 병합 소스 ${data.source.mainCommit.slice(0, 8)}`));
+    assert.ok(root.children[0].textContent.includes(`패키지 v${data.source.publishedVersion} · 이전 검증 소스 ${data.source.mainCommit.slice(0, 8)}`));
     const buttons = descendants(root).filter(element => element.className.includes('capability-option ')
       || element.className === 'capability-option');
     assert.equal(buttons.length, 6);
@@ -89,8 +92,16 @@ test('selection and KO/EN switch update details without conflating release and v
     map.setLanguage('en');
     assert.match(root.children[2].textContent, /Experimental subset/);
     assert.match(root.children[2].textContent, /Model fixture passed/);
-    assert.ok(root.children[0].textContent.includes(`merged source ${data.source.mainCommit.slice(0, 8)}`));
+    assert.ok(root.children[0].textContent.includes(`Historical evidence ${data.source.mainCommit.slice(0, 8)}`));
     assert.equal(map.select('missing'), false);
+    assert.equal(map.select('dgcnn'), true);
+    assert.match(root.children[2].textContent, /synthetic 64-point fixture only/);
+    const links = descendants(root).filter(element => element.tagName === 'a');
+    assert.deepEqual(links.map(a => a.href.split('/blob/')[1]), [
+      `${data.source.mainCommit}/docs/feature-knn.md`,
+      'v1.1.0/docs/dgcnn-modelnet40.md',
+      'v1.1.0/docs/dgcnn-modelnet40-tiled.md',
+    ]);
     assert.equal(map.select('pyg'), true);
     assert.match(root.children[2].textContent, /bounded operator suite/);
     map.setLanguage('ko');

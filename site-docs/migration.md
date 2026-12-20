@@ -6,6 +6,24 @@ source. Pin a tag in experiments and cite its **version DOI**. The
 series; the [release list](https://github.com/gamzerA/mps-pointops/releases)
 identifies the published code snapshot.
 
+## Moving from v1.0.1 to v1.1.0
+
+Existing FPS and kNN calls keep their default dispatch. To split large,
+uneven clouds across Metal threadgroups, pass `strategy="multigroup"` to
+`flat.fps` or `furthest_point_sample`. Small clouds may run faster on
+the default schedule. Flat FPS indices remain global and dense indices
+remain local to the cloud.
+
+For 64- or 128-channel float32 MPS features, import
+`tiled_knn` from `mps_pointops.feature_knn` to try the experimental
+forward-only search. The ordinary dense, flat and PyG MPS kNN limit stays
+at 256 effective neighbors. The private large-k kernel has no public API.
+
+FPS, dense kNN and flat/PyG neighbor kernels read raw Metal buffers.
+These paths reject lazy negative views with `TypeError` before dispatch,
+including affected offset tensors. Use materialized values. A view can
+be contiguous while still carrying a deferred sign.
+
 ## Moving from v0.8.0 to v1.0.0
 
 The proposed v0.9.0 and v0.10.0 milestones were planning targets and had no

@@ -58,6 +58,8 @@ def fps_flat(x: Tensor, ptr: Tensor, out_ptr: Tensor, starts: Tensor) -> Tensor:
     if batch > (1 << 32) - 1:
         raise ValueError("B exceeds the Metal grid limit")
 
+    if any(t.is_neg() for t in (x, ptr, out_ptr, starts)):
+        raise TypeError("flat FPS tensors must not have the lazy negative bit set on MPS")
     x = x.contiguous()
     ptr = ptr.contiguous()
     out_ptr = out_ptr.contiguous()

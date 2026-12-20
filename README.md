@@ -12,9 +12,11 @@
 
 **Point-cloud operators for PyTorch on Apple Silicon.** Native Metal kernels
 run farthest point sampling, k nearest neighbors, and Ball Query on MPS.
-Version 1.0.1 preserves the public API frozen in 1.0.0. It adds
-[reproducible timing reports](docs/benchmark-evidence.md) and expands
-[Chamfer verification](docs/chamfer-upstream-ci.md). The package includes
+Version 1.1.0 adds opt-in [segmented FPS](docs/segmented-fps.md) and
+[tiled feature kNN](docs/feature-knn-tiled.md). It reduces host reads during
+[flat validation](docs/flat-stage-timings.md) and reports
+[pretrained DGCNN results](docs/dgcnn-modelnet40.md) on 2,468 labeled shapes.
+The package includes
 PointNet++ feature propagation, feature-space kNN, graph/grid interfaces, a
 bounded opt-in Pointcept PTv1 compatibility subset, and an experimental
 reusable spatial index. Chamfer has a tested squared-L2 subset and additional
@@ -47,8 +49,8 @@ kernels compile on first use.
 python -m pip install mps-pointops
 ```
 
-Version 1.0.1 includes dense SIMD Ball Query, the PyTorch3D-style Ball Query
-adapter, and the large-cloud FPS path for a single cloud. The available
+Version 1.1.0 includes dense SIMD Ball Query, the PyTorch3D-style Ball Query
+adapter and multi-threadgroup FPS for single and batched clouds. The available
 `three_nn`, `three_interpolate`, feature-space kNN, graph, voxel, and Chamfer
 interfaces have bounded input contracts. Compact voxel downsampling includes
 an experimental opt-in Metal CSR pooling prototype. The supported
@@ -246,6 +248,28 @@ The full MulSen-AD pipeline also needs pretrained DINO ViT-B/8 and Point-MAE
 weights and has not been run yet.
 
 ## Benchmark
+
+### Selected M5 Pro results for the 1.1.0 changes
+
+The links identify measured source commits and raw samples. These are
+synchronized Safe Math medians in milliseconds with resident inputs and
+MPS fallback disabled. Each row compares two MPS paths on the same device.
+
+| Operation | Fixture | Baseline (ms) | Candidate (ms) |
+| --- | --- | ---: | ---: |
+| [Flat FPS](docs/segmented-fps.md), single vs segmented | 0, 500,000, 1,024, 0, 8,192 points, 498 samples | 113.967 | 18.953 |
+| Flat FPS, single vs segmented | Two 4,096-point clouds, 128 samples | 1.441 | 2.397 |
+| [Feature kNN](docs/feature-knn-tiled.md), direct vs tiled (run B) | Q=N=2,048, D=128, k=20 | 3.706 | 1.623 |
+| [Flat kNN](docs/flat-stage-timings.md), before vs after validation changes | 4,096 points, 128 queries, empty middle segment | 2.752 | 1.163 |
+| Flat radius, before vs after validation changes | 4,096 points, 128 queries, empty middle segment | 2.840 | 1.095 |
+
+The smaller FPS fixture favored a single group. Flat validation timings
+come from separate runs. These samples support explicit path selection
+and leave the automatic FPS and kNN policies unchanged. See also the
+[one-million-point index reuse study](docs/spatial-reuse.md) and the
+[Chamfer backward comparison](docs/chamfer-segmented-ablation.md).
+
+### Historical CPU comparison
 
 ![M5 Pro October 1 source-snapshot speedups at 100,000 randomly ordered reference points: FPS 6.5 times, kNN 4.2 times, Ball Query 13.7 times faster than the tested CPU libraries](docs/assets/m5-pro-speedup.svg)
 
@@ -566,10 +590,10 @@ On MPS, FPS and kNN require float32; radius accepts float32 or float16 and
 the same positive-radius lower bound as the native Ball Query contract. The
 float16 radius path computes distances and the threshold in float32; it does
 not promise bitwise parity with `torch_cluster`'s half-precision CUDA kernel.
-Flat FPS uses one threadgroup per cloud and scans only that cloud's
-offset range. Very uneven batch sizes can still leave a long-running group;
-splitting one FPS sequence across groups would need synchronization after each
-selected point and remains a performance task.
+By default, flat FPS uses one threadgroup per cloud. For large or uneven
+clouds try [segmented FPS](docs/segmented-fps.md) with
+`flat.fps(x, ptr=offsets, strategy="multigroup")`. Each active cloud
+reduces its own partial maxima. Empty clouds contribute no samples.
 
 For synchronized validation, dispatch and compaction diagnostics, see the
 [flat stage measurements](docs/flat-stage-timings.md).
@@ -904,14 +928,14 @@ an explicit FMA sequence and a documented policy for very small radii.
 **FPS** ([single-group kernel](mps_pointops/kernels/fps.metal),
 [multi-group kernel](mps_pointops/kernels/fps_multigroup.metal))
 
-- One threadgroup of 1024 threads per point cloud runs all `npoint` steps, so
+- In the single-group path, one threadgroup of 1024 threads per cloud runs all `npoint` steps, so
   sampling is a single dispatch instead of thousands of small ones.
 - Each thread owns every 1024th point and keeps its running minimum squared
   distance to the sampled set.
 - Each step finds the farthest point with a `simd_max` / `simd_min` reduction
   inside simdgroups, then across simdgroups through threadgroup memory. Ties go
   to the smaller index, like `torch.argmax`.
-- A batch of B clouds uses B threadgroups. Batch 1 therefore launches only
+- That path uses B threadgroups for B clouds. Batch 1 therefore launches only
   one threadgroup, which limits device-wide parallelism; this does not establish
   that exactly one GPU core is busy.
 - For one large cloud, the alternate kernel updates 4,096-point chunks in
@@ -919,6 +943,9 @@ an explicit FMA sequence and a documented policy for very small radii.
   two dispatches repeat for each remaining sample, preserving the same
   minimum-distance and smaller-index tie rule. Its additional launches pay
   off only when a cloud is large enough on the tested hardware.
+- For multiple clouds, the [segmented kernel](mps_pointops/kernels/fps_segmented.metal)
+  updates disjoint chunks and reduces each active cloud independently.
+  The schedule shrinks as shorter sample sequences finish.
 
 **kNN** ([knn.metal](mps_pointops/kernels/knn.metal))
 
@@ -962,8 +989,14 @@ Ball Query is specified separately in the numerical contract.
 - `furthest_point_sample(xyz, npoint, start_idx=0, skip_near_origin=False, *, strategy="auto")`:
   starts at `start_idx`, ties go to the smaller index, and once every point is
   taken the remaining slots repeat index 0. Float32 only on MPS. `strategy`
-  accepts `"auto"`, `"single"`, or `"multigroup"`; the last requires B=1
-  when sampling more than one point.
+  accepts `"auto"`, `"single"`, or `"multigroup"`. The explicit multigroup
+  option also supports multiple clouds through segmented dispatch.
+- MPS FPS, kNN and flat/PyG neighbor search require materialized signs
+  for Metal buffer reads. A tensor with a lazy negative bit can still be
+  contiguous. These paths raise `TypeError` before dispatch for such views.
+- [`mps_pointops.feature_knn.tiled_knn(query, ref, k)`](docs/feature-knn-tiled.md)
+  offers experimental forward-only MPS search on float32 dense features
+  for D=64 or 128 and `0 <= k <= min(N, 256)`.
 - `knn(query, ref, k)`: accepts matching `(B,M,D)` and `(B,N,D)` shapes for
   `D >= 1`; Euclidean distances and indices are sorted by squared distance
   and then by index. `k <= N`, and `k <= 256` on MPS. Float32 only on MPS.
@@ -978,8 +1011,8 @@ Ball Query is specified separately in the numerical contract.
   were 0.822 ms for D=64 and 1.577 ms for D=128; MPS `cdist+topk` took
   0.770 ms and 0.782 ms respectively. The
   [raw Safe/Fast samples](docs/feature-knn.md) have substantial timing spread;
-  no general speedup is claimed, and the direct D=128 path remains a
-  performance follow-up. The final M5 Pro full suite recorded
+  other shapes and devices may give different results.
+  The October 1 M5 Pro suite recorded
   [284 passed, 13 skipped in Safe Math](docs/pytest-feature-knn-safe-torch214-2026-10-01.log)
   and [283 passed, 14 skipped in Fast Math](docs/pytest-feature-knn-fast-torch214-2026-10-01.log);
   PyG packages were unavailable in that local environment and are covered by
@@ -1062,17 +1095,13 @@ original implementation.
 
 ### Phase 1 follow-ups (after 0.4.0)
 
-- [ ] Multi-threadgroup FPS for multi-cloud batches, including uneven cloud
-      sizes: use `ptr` offsets to keep each cloud independent, reduce partial
-      maxima within each cloud, then select that cloud's global argmax. Measure
-      whether the segmented schedule removes long-running groups without
-      increasing per-sample synchronization costs. Validate any automatic
-      switch separately on other Apple GPUs.
-- [~] kNN with `k > 256` on Metal. Dense, flat, and PyG MPS calls now raise
-      explicitly for unsupported effective widths; CPU remains available for
-      larger requests. Tiled top-k merging and its memory/speed comparison
-      with CPU remain open. The current `MAX_K=256` is a kernel constant, not
-      a hardware limit.
+- [~] [Segmented multi-cloud FPS](docs/segmented-fps.md) works with dense
+      batches and uneven flat offsets under explicit `strategy="multigroup"`.
+      Automatic dispatch on additional hardware remains open.
+- [~] A [private tiled 3D kNN prototype](docs/knn-tiled.md) supports
+      257–1,024 neighbors on bounded float32 MPS inputs and records CPU/MPS
+      time and memory. Public dense, flat and PyG MPS paths retain their
+      256 effective-neighbor limit.
 - [x] Public flat FPS, kNN, and radius benchmarks on a physical M5 Pro for the
       [recorded synthetic cases](docs/flat-api-bench-2026-10-02.md), with exact
       CPU/MPS output checks and Safe/Fast raw samples. Other hardware and input
@@ -1089,7 +1118,9 @@ original implementation.
       A pinned original DGCNN classification model passed one synthetic
       forward/backward fixture on MPS; [contract and evidence](docs/feature-knn.md).
       A [pretrained ModelNet40 evaluation](docs/dgcnn-modelnet40.md) covers
-      the direct path. Full training and CUDA parity remain open.
+      the direct path. [Replacing three graph rebuilds with tiled search](docs/dgcnn-modelnet40-tiled.md)
+      preserved all 98,720 logits in each tested MPS math mode. Full training
+      and CUDA parity remain open.
 - [~] Experimental `three_nn` and `three_interpolate` for PointNet++ feature
       propagation (introduced in 0.5.0; #16). The first returns Euclidean
       distances and three indices. The second accepts externally computed weights and
@@ -1312,6 +1343,7 @@ For the methods and evidence study, see the
 Spatial Search on Apple Silicon* (2026). This preprint has not been peer
 reviewed.
 
+For v1.1.0, use [10.5281/zenodo.25462760](https://doi.org/10.5281/zenodo.25462760).
 For v1.0.1, use [10.5281/zenodo.25419936](https://doi.org/10.5281/zenodo.25419936).
 For v1.0.0, cite its archived
 [version DOI (10.5281/zenodo.23107348)](https://doi.org/10.5281/zenodo.23107348).

@@ -15,6 +15,12 @@ use float32 inputs and keep their outputs on the input device.
 | `three_interpolate(features, indices, weights)` | `[B,C,M]`, `[B,N,3]`, `[B,N,3]` | Float32 features `[B,C,N]` | Caller supplies weights. Backward accumulates feature gradients; requested weight gradient is zero by the PointNet++ wrapper contract. |
 | `chamfer_distance(x, y, ..., norm=2, ...)` | `[B,P,D]`, `[B,Q,D]` | Loss and optional normal loss | Bounded PyTorch3D-style subset: `norm=1` or `2`, optional lengths/weights/reductions; normals only for `D=3`. MPS float32. Check the [contract](https://github.com/gamzerA/mps-pointops/blob/main/docs/chamfer-contract.md) before assuming a particular `Pointclouds` or reduction combination. |
 
+The experimental [`mps_pointops.feature_knn.tiled_knn(query, ref, k)`](https://github.com/gamzerA/mps-pointops/blob/main/docs/feature-knn-tiled.md)
+takes dense float32 MPS tensors with D=64 or 128 and
+`0 <= k <= min(N, 256)`. It returns the same shapes and dtypes as dense
+kNN. It is forward-only and requires materialized signs. See the
+[migration notes](migration.md) for view and offset restrictions.
+
 The separate `mps_pointops.pytorch3d.ball_query` adapter accepts the documented
 PyTorch3D argument names and returns a `KNN(dists, idx, knn)` tuple. Its input
 and dimensional scope is narrower than all of PyTorch3D. The
