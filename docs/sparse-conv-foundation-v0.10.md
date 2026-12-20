@@ -171,7 +171,8 @@ include 1,025 and 10,000 unsorted rows, a 5×5×5 kernel above the old slot
 cap, and int32 coordinate/dilation boundaries. The [M5 Pro evidence](evidence/subm-scalable-m5pro-2026-10-02/README.md)
 contains the tested source hash, synchronized 1,024/10,000-row timings, and
 [Safe](evidence/subm-scalable-m5pro-2026-10-02/pytest-safe.log) and
-[Fast](evidence/subm-scalable-m5pro-2026-10-02/pytest-fast.log) raw pytest logs.
+[Fast](evidence/subm-scalable-m5pro-2026-10-02/pytest-fast.log) pytest logs
+with the host name and local checkout path redacted.
 The [integrated wrapper evidence](evidence/subm-integrated-m5pro-2026-10-02/README.md)
 adds source-pinned full forward/backward measurements and raw logs: Safe and
 Fast each passed **60 tests**, including 1,025/10,000-row end-to-end

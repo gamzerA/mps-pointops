@@ -1,18 +1,20 @@
 # Chamfer distance experimental contract
 
-Version 0.5.0 includes an experimental squared-L2 bidirectional Chamfer
-implementation. MPS uses
-`kernels/chamfer_nn.metal` to find each nearest point; CPU and CUDA use a tiled
-PyTorch search. Both searches cost $O(BPQ)$ time. The CPU/CUDA path bounds
+The experimental API accepts L1 (`norm=1`) and squared L2 (`norm=2`, the
+default). MPS uses `kernels/chamfer_nn.metal` to find each nearest point.
+CPU and CUDA use a tiled PyTorch search. Both searches cost $O(BPQD)$ time
+for coordinate dimension $D$. The CPU/CUDA path bounds
 temporary pair storage. The Metal path uses one 32-lane SIMD group per query
 and scans each reference cloud without constructing a pair matrix. The Metal
-kernel writes a squared distance and int64 index for every query row: padded
+kernel writes the selected distance and int64 index for every query row. Padded
 rows receive `(0, -1)`. Its distance is the MPS forward result; the saved
 index selects the pair for the backward formula below. MPS execution is tested
 with `PYTORCH_ENABLE_MPS_FALLBACK=0`.
 
-For cloud `x` with valid points \(x_i\) and cloud `y` with valid points
-\(y_j\), let \(a(i)\) be the lowest-index point in `y` at minimum rounded
+## Position loss and gradients
+
+For squared L2, consider clouds `x` and `y` with valid points \(x_i\)
+and \(y_j\). Let \(a(i)\) be the lowest-index point in `y` at minimum rounded
 squared distance from \(x_i\), and \(b(j)\) the analogous point in `x`.
 Without reductions or weights the two output tensors are
 
@@ -61,18 +63,36 @@ no batch denominator; point sum has no point denominator. With all-zero
 weights, the loss and first-order gradient values are zero. These scales are
 applied before the native scatter, through the upstream `grad_distances`.
 
-Inputs must have dense shapes `(B, P, 3)` and `(B, Q, 3)`, matching devices
-and dtypes, with at least one valid point per cloud in each nonempty batch.
+For [L1](chamfer-l1-v0.9-prototype.md), the metric is the sum of absolute
+coordinate differences. The nearest point can differ from the squared-L2
+choice. For each selected pair, the query derivative in a coordinate is
+`+1` when the query value exceeds the reference value and `-1` otherwise,
+including equality. The reference receives the opposite contribution.
+
+## Inputs and normal loss
+
+Tensor coordinates have shapes `(B, P, D)` and `(B, Q, D)`, with matching
+devices and dtypes and [positive dimension](chamfer-variable-dim-prototype.md).
 MPS accepts float32; CPU and CUDA accept float32 or float64. Optional lengths
 must be int64 vectors on the same device, within the padded dimension. Valid
 coordinates must be finite. Padded distances and gradients are zero, even if
 padded coordinates are nonfinite. Validation reads a few device scalars and
 therefore synchronizes MPS with the host.
 
-The ordinary return shape follows PyTorch3D's loss tuple `(loss, None)`;
-normals and `norm=1` are not implemented and raise explicitly. `abs_cosine`
-is accepted but has no effect when normals are absent. At **all-zero batch
-weights**, pinned upstream PyTorch3D 0.7.9 (commit
+Valid lengths may be zero. For a PyTorch3D `Pointclouds` argument, the
+object supplies the padded points, lengths and normals, replacing explicit
+lengths and normals for that cloud. Tensor-only inputs need no PyTorch3D
+installation. See the [upstream comparison matrix](chamfer-upstream-ci.md).
+
+The ordinary return is `(loss, normal_loss)`. The second term is `None`
+unless both clouds supply normals. Normals require `D=3` and exclude
+`point_reduction="max"`. The normal term uses the positional nearest index
+and computes one minus the absolute cosine similarity by default, or one
+minus the signed cosine when `abs_cosine=False`. The [normal loss and
+empty-cloud contract](chamfer-normals-pointclouds-v0.9-prototype.md) details
+the zero-length cases and gradient behavior.
+
+At **all-zero batch weights**, pinned upstream PyTorch3D 0.7.9 (commit
 `88e182f989c80836f4bd744e0d9cb1852762ce01`) takes an early exit before
 nearest-neighbor search. Its broadcast produces `(B, B)` zeros before batch
 reduction even when `point_reduction=None`; it also returns a zero tensor for
@@ -85,7 +105,7 @@ gradients; the port does likewise. The port masks padded coordinates in this
 zero path, so nonfinite padding cannot contaminate the anchor. Such padding
 is outside the direct upstream parity matrix. This is a subset of the
 [PyTorch3D Chamfer API](https://github.com/facebookresearch/pytorch3d/blob/main/pytorch3d/loss/chamfer.py).
-The Metal search accumulates squared coordinate differences in x, y, z order
+The Metal search accumulates coordinate terms in increasing dimension order
 with FMA contraction disabled in source. Safe and Fast Math modes can still
 differ on underflow or near-tie inputs; exact cross-backend equality at those
 boundaries is not promised. Repeated point ties use the lowest reference

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.1 — 2026-12-20
+
+This patch updates verification and measurement tools. The operator code,
+default dispatch and supported public signatures remain unchanged.
+
+- Compare 3D normal losses, normal gradients and `Pointclouds` inputs with
+  the pinned PyTorch3D CPU oracle in both MPS math modes. Validate all
+  seven [Chamfer reports](docs/chamfer-upstream-ci.md), including the
+  existing L1, squared-L2 and variable-dimension comparisons.
+- Record input and source digests with raw FPS, flat and feature kNN samples.
+  A [table generator](docs/benchmark-evidence.md) checks the measured Git
+  tree, medians and ratios. The clean M5 Pro FPS repeat and the historical
+  October measurements remain separate.
+- Measure [flat API stages](docs/flat-stage-timings.md) on equal, uneven and
+  empty-segment batches. Report synchronized stages separately from public calls.
+- Before PyPI publication, require successful main runs for all seven jobs
+  at the exact commit referenced by the release tag.
+
+Software DOI [10.5281/zenodo.25419936](https://doi.org/10.5281/zenodo.25419936).
+
 ## 1.0.0 — 2026-10-02
 
 This release freezes the documented, tested **public API subset**. The

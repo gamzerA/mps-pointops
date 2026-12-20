@@ -1,0 +1,458 @@
+{
+  "date_utc": "2026-12-19T14:27:46.412975+00:00",
+  "source_commit": "2b9c1f85c96e11559a3f6d7712307cfb6ebbeaa2",
+  "source_dirty": false,
+  "source_sha256": {
+    "bench/bench_flat_public.py": "1e36abd280843d891c1646bf881e343afbe25a07d6c12bd101ad7854c0b2ed02",
+    "mps_pointops/flat.py": "692e064d8ac36e6b308fef745de69033d9a7fb7bb21a5564c3acc8fe6be7626d",
+    "mps_pointops/reference.py": "ff59b7ed4a264eb055a28f9f883054cf1309c2e181014360e880a1c448e8bce7",
+    "mps_pointops/_flat_fps_mps.py": "c48b7d2b191016832b2faf44c7dcf2affe3b8928ad89253592719e4daa40f7d2",
+    "mps_pointops/_flat_search_mps.py": "4fb494f3cf159c09382f510152c650115c86d8a7e89e4612547ff1911ac1002c",
+    "mps_pointops/kernels/fps_flat.metal": "a69e28885395672e8186ac9819b22ccf5de3c6969714aadd9486086087fe94e3",
+    "mps_pointops/kernels/flat_search.metal": "28da4338f4188b96f662aca319965f033226c6d9f5963caa5aaae3dde84864fb"
+  },
+  "chip": "Apple M5 Pro",
+  "memory_gib": 48.0,
+  "macos": "26.5.2",
+  "python": "3.12.13",
+  "torch": "2.14.1",
+  "mps_fallback": "0",
+  "mps_fast_math": "1",
+  "warmups": 5,
+  "repeats": 20,
+  "timing_scope": "public API; preloaded tensors; synchronized host wall time",
+  "cases": [
+    {
+      "seed": 8126,
+      "input_sha256": "61d825e7e21cbacb7ce1ce95d1f3c8d6180489c478e07c4b7431f74ab09b2039",
+      "n": 1024,
+      "queries": 32,
+      "batch_ids": [
+        0,
+        2
+      ],
+      "batch_size": 3,
+      "fps_ratio": 0.015625,
+      "knn_k": 16,
+      "radius": 2.0,
+      "max_num_neighbors": 16,
+      "exact_cpu_mps_parity": {
+        "fps": true,
+        "knn": true,
+        "radius": true
+      },
+      "timings": {
+        "cpu": {
+          "fps": {
+            "median_ms": 0.222604,
+            "samples_ms": [
+              0.235667,
+              0.221166,
+              0.22225,
+              0.222917,
+              0.226292,
+              0.215334,
+              0.216375,
+              0.215709,
+              0.222291,
+              0.217583,
+              0.218625,
+              0.219292,
+              0.595209,
+              0.36225,
+              0.244042,
+              0.224,
+              0.221,
+              0.273292,
+              0.268916,
+              0.253667
+            ]
+          },
+          "knn": {
+            "median_ms": 1.231208,
+            "samples_ms": [
+              1.186625,
+              1.215584,
+              1.254,
+              1.311791,
+              1.246,
+              1.200167,
+              1.363541,
+              1.326833,
+              1.327583,
+              1.302791,
+              1.28275,
+              1.15925,
+              1.167333,
+              1.097667,
+              1.085625,
+              1.169333,
+              1.164625,
+              1.312541,
+              1.247209,
+              1.216416
+            ]
+          },
+          "radius": {
+            "median_ms": 0.496167,
+            "samples_ms": [
+              0.485458,
+              0.477584,
+              0.534667,
+              0.544667,
+              0.499417,
+              0.459,
+              0.588917,
+              0.491208,
+              0.518708,
+              0.498458,
+              0.478625,
+              0.493875,
+              0.473,
+              0.515834,
+              0.597583,
+              0.476666,
+              0.472542,
+              0.465375,
+              0.511292,
+              0.534916
+            ]
+          }
+        },
+        "mps": {
+          "fps": {
+            "median_ms": 1.313105,
+            "samples_ms": [
+              1.341334,
+              1.503667,
+              1.579958,
+              1.169292,
+              1.513584,
+              1.192042,
+              1.317417,
+              1.49625,
+              1.636375,
+              1.146875,
+              1.308792,
+              1.300375,
+              1.140417,
+              1.531916,
+              1.802959,
+              1.148708,
+              1.139875,
+              1.230375,
+              1.202042,
+              1.535667
+            ]
+          },
+          "knn": {
+            "median_ms": 2.440416,
+            "samples_ms": [
+              2.294791,
+              2.231083,
+              2.603917,
+              2.52575,
+              2.271333,
+              2.81025,
+              2.612458,
+              1.968208,
+              2.448583,
+              2.604083,
+              2.387875,
+              2.345875,
+              2.558125,
+              2.43225,
+              2.331708,
+              2.245292,
+              2.598708,
+              2.29875,
+              2.48875,
+              2.651667
+            ]
+          },
+          "radius": {
+            "median_ms": 2.7095,
+            "samples_ms": [
+              2.889542,
+              3.515875,
+              3.033667,
+              2.608709,
+              2.673458,
+              2.185708,
+              2.112542,
+              2.729958,
+              2.491959,
+              2.324459,
+              2.853292,
+              3.047917,
+              2.333167,
+              2.696459,
+              3.3215,
+              2.140209,
+              2.722542,
+              2.802875,
+              2.45125,
+              2.836916
+            ]
+          }
+        }
+      }
+    },
+    {
+      "seed": 11198,
+      "input_sha256": "c16400ec0e4eb01b5ac87bbce6aa61a77ac02239eae79fe32ec3f4eef879585d",
+      "n": 4096,
+      "queries": 128,
+      "batch_ids": [
+        0,
+        2
+      ],
+      "batch_size": 3,
+      "fps_ratio": 0.015625,
+      "knn_k": 16,
+      "radius": 2.0,
+      "max_num_neighbors": 16,
+      "exact_cpu_mps_parity": {
+        "fps": true,
+        "knn": true,
+        "radius": true
+      },
+      "timings": {
+        "cpu": {
+          "fps": {
+            "median_ms": 1.621625,
+            "samples_ms": [
+              1.565458,
+              1.975041,
+              1.764166,
+              1.861042,
+              1.655,
+              1.486125,
+              1.504833,
+              1.643667,
+              1.860125,
+              1.599583,
+              1.441833,
+              1.492667,
+              1.558125,
+              1.598375,
+              1.788084,
+              1.54825,
+              1.496792,
+              1.735084,
+              1.811,
+              1.921417
+            ]
+          },
+          "knn": {
+            "median_ms": 21.250521,
+            "samples_ms": [
+              21.562709,
+              21.397334,
+              21.33275,
+              20.782,
+              21.168292,
+              20.592958,
+              22.02375,
+              21.336084,
+              21.403542,
+              22.151541,
+              20.973375,
+              22.3155,
+              20.887875,
+              21.165458,
+              21.008375,
+              21.678208,
+              21.598917,
+              20.363209,
+              20.985041,
+              20.692375
+            ]
+          },
+          "radius": {
+            "median_ms": 3.434729,
+            "samples_ms": [
+              3.168958,
+              3.187333,
+              3.409791,
+              3.224542,
+              3.802792,
+              3.170334,
+              3.944875,
+              3.3895,
+              3.443042,
+              3.601208,
+              3.426417,
+              3.459125,
+              3.216833,
+              3.236334,
+              3.499375,
+              3.843333,
+              3.505416,
+              3.680916,
+              4.003167,
+              3.28975
+            ]
+          }
+        },
+        "mps": {
+          "fps": {
+            "median_ms": 1.275396,
+            "samples_ms": [
+              1.095292,
+              1.172167,
+              1.176417,
+              1.549916,
+              1.384375,
+              1.36525,
+              1.262292,
+              1.29175,
+              1.2885,
+              1.220042,
+              1.557916,
+              1.62625,
+              1.173208,
+              1.228459,
+              1.17625,
+              1.11275,
+              1.553167,
+              1.38975,
+              1.40775,
+              1.058041
+            ]
+          },
+          "knn": {
+            "median_ms": 3.266708,
+            "samples_ms": [
+              3.431,
+              3.196667,
+              2.529834,
+              3.304417,
+              3.268833,
+              2.886333,
+              4.010334,
+              2.887792,
+              3.30675,
+              3.264583,
+              3.306708,
+              3.966708,
+              3.039,
+              3.278667,
+              3.303209,
+              2.747625,
+              3.633917,
+              2.656209,
+              2.793666,
+              3.248583
+            ]
+          },
+          "radius": {
+            "median_ms": 2.777312,
+            "samples_ms": [
+              2.704792,
+              3.675375,
+              2.552625,
+              3.168875,
+              3.40425,
+              2.840083,
+              3.150875,
+              2.200333,
+              2.582875,
+              3.097333,
+              2.703166,
+              2.661208,
+              2.984291,
+              2.772625,
+              2.576583,
+              3.702625,
+              2.688666,
+              2.501834,
+              3.143042,
+              2.782
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "schema": "mps-pointops/benchmark-v2",
+    "benchmark": "flat_public",
+    "started_utc": "2026-12-19T14:27:45.224868+00:00",
+    "source": {
+      "commit": "2b9c1f85c96e11559a3f6d7712307cfb6ebbeaa2",
+      "tree": "d9d609b87e3b87ad53d66168201adc56a75f2ffd",
+      "dirty": false,
+      "script": "bench/bench_flat_public.py",
+      "sha256": {
+        "bench/bench_flat_public.py": "1e36abd280843d891c1646bf881e343afbe25a07d6c12bd101ad7854c0b2ed02",
+        "bench/evidence.py": "e79f2c846eb44845115f7c16bc35dfb38cb817f305bf6ac8bacdc78b7e75eb5a",
+        "mps_pointops/__init__.py": "9d907654c8052fbdefee98d56baee34072de338adcbb57024ef51b67fcbc55fa",
+        "mps_pointops/_ball_query_mps.py": "d2fb88bc22ed80bcea9a17906427192777fe468b6875a5beb2cb2ff4add3e8b6",
+        "mps_pointops/_flat_fps_mps.py": "c48b7d2b191016832b2faf44c7dcf2affe3b8928ad89253592719e4daa40f7d2",
+        "mps_pointops/_flat_search_mps.py": "4fb494f3cf159c09382f510152c650115c86d8a7e89e4612547ff1911ac1002c",
+        "mps_pointops/_sparse_conv_cpu.py": "161b46a983d3b9cd043cc65489803a76f7b404ee75861ac219497a878f779f09",
+        "mps_pointops/_sparse_conv_mps.py": "937f92dd989ffe6785c885ad2b5a199b5f13d52f0820e82088efaab328a9bca4",
+        "mps_pointops/_sparse_rulebook.py": "75a30a5e754ba95f3cd69ca238e6dbd0b7712c7eea0df2873fae7075135b1384",
+        "mps_pointops/_spatial_bvh.py": "c5aa3761b30ad0d42c4f5d16faafd400c61092075661beea48e7f7a9de9420a0",
+        "mps_pointops/_spatial_keys.py": "971b4c67681f52a052b99a4e875d0a201d6314d8a7429acb73722a9ffc022764",
+        "mps_pointops/_spconv_compat.py": "863408155e8d3c1322749f79f97848597d86493b77de0e4da8cb00bbea4c47db",
+        "mps_pointops/_subm_conv_mps.py": "5e00c0e54a276c8acefea676a70b016497bc0776838fe5b1233a0d43f0f56840",
+        "mps_pointops/_subm_rulebook_mps.py": "c56c36894c9249ebffad359317d3d5bfd64e2f54985983b4bfee808b9f1e7fbe",
+        "mps_pointops/chamfer.py": "ef5013c418ee23c26dfbf391952719f58903ee2ce07709e2869c6ee8f86497ee",
+        "mps_pointops/compat.py": "a74e3cd593730715bf3ac791c5282a0d68aadc4fbfd1eaa0b7b772580703dba7",
+        "mps_pointops/flat.py": "692e064d8ac36e6b308fef745de69033d9a7fb7bb21a5564c3acc8fe6be7626d",
+        "mps_pointops/graclus.py": "8857648594b3efe55f51c78507c2b552a51e0f73c12a0f43a50220efe35eda18",
+        "mps_pointops/grid.py": "45ba57b5dbb0f7e4ec81f397d8c4a666c59d89e1b4eb842d20b53b9f419a85dc",
+        "mps_pointops/kernels/__init__.py": "b35caca9bafe9ff2f845ae381e5b89a7e8a4b07080a424537f4aa04915464944",
+        "mps_pointops/kernels/ball_query.metal": "2856fa046cbbafb71ec0cd688f071c7dc5d2280e9f04d00471241e24d6f85ba3",
+        "mps_pointops/kernels/chamfer_nn.metal": "5ee2255291d68600a3fdc7589205c08c59295f66c7f4f2973a129fa1e8a16cbc",
+        "mps_pointops/kernels/feature_knn.metal": "501f3b95c132900bd0ed919306de2154e665af5293e0cad3125307543a50ae27",
+        "mps_pointops/kernels/flat_search.metal": "28da4338f4188b96f662aca319965f033226c6d9f5963caa5aaae3dde84864fb",
+        "mps_pointops/kernels/fps.metal": "c02ac7472eb5e27548824b34dc0996c361cbd2084989ceae9b715284ae59d44a",
+        "mps_pointops/kernels/fps_flat.metal": "a69e28885395672e8186ac9819b22ccf5de3c6969714aadd9486086087fe94e3",
+        "mps_pointops/kernels/fps_multigroup.metal": "90ed78bbd50786495b60a04cae084a5829b7ae48add3758b2490d4a604fb92c3",
+        "mps_pointops/kernels/graclus.metal": "5158fa8a44a23179bc56c8b24c3e0f83c296e42b81030ead895f2cb8da14c2e3",
+        "mps_pointops/kernels/knn.metal": "21a34b07630cde064c1653985d472deab6d107844b53905d40696e14fc4d9db9",
+        "mps_pointops/kernels/nearest.metal": "115a1e04bae8e89e8cae022b61c2ca4352401fb43b11bc6fecaae06e43edeabc",
+        "mps_pointops/kernels/pointnet2.metal": "c46238511f5d36a0d3dea3bbdbe8efe571f692a5f82350ee92425ea57b6569c1",
+        "mps_pointops/kernels/sparse_conv_grad.metal": "e1c9efb58e713d25f469cb592a77b8d3c94603e9460ae6bd03a00710d87a0dcc",
+        "mps_pointops/kernels/spatial_bvh.metal": "e466dd2880136a504106c8fba7e303117a9f2cdd4924dbf5bb3f636f9875c345",
+        "mps_pointops/kernels/spatial_keys.metal": "e26bc20df349611bc7502aa7038e5692d434286600e4f454a6d273e1b6b7a8bf",
+        "mps_pointops/kernels/subm_conv.metal": "093756f5a8fae0ffb50f83923ceb27e197a97ffbdc8d2ca43c1faee29056508b",
+        "mps_pointops/kernels/subm_rulebook.metal": "e70a8792b85bf3f617056c11a6be0d472add408a507cfcbf8f4b901923221ee0",
+        "mps_pointops/kernels/voxel_pool.metal": "931aedc8cdf12fe17be82f60a005c9d6b8993661889d715154576e0ae73316e6",
+        "mps_pointops/nearest.py": "9ee04b2f74a10a0c3decccdae1b4b2050df120a7e55d613c484751c0157a6364",
+        "mps_pointops/ops.py": "6e3d01426a43286ece66941571bbae3e0489e81cf3090cbcf087121af6e3d1b0",
+        "mps_pointops/pointcept.py": "a1baf068b92bba4d6d576e8ed3acc78a4391c18b01eef3fa60d6eb67be972039",
+        "mps_pointops/pointnet2.py": "55d946e1c4bfe32755566ecf51f643b0a08df3f94317f8ee6f1e07adf685a2e7",
+        "mps_pointops/pyg.py": "6d99f8ac80d64fdb71491326f92ab8717a6be1f30e83641c07638d875ef27075",
+        "mps_pointops/pyg_grid.py": "bcc76205a5fc01ca5c253d250ad9e21dd9df69351934f5f1dcc7d2ba38e3e6b8",
+        "mps_pointops/pytorch3d.py": "c2c8be69ae72e8a22998738f83556749feeeabeabc08e57c2a1673b786ffb88f",
+        "mps_pointops/random_walk.py": "4c35556a560c880eea1ef32d9684abfaacbbf9330093283dc4fd0ec34de35b49",
+        "mps_pointops/reference.py": "ff59b7ed4a264eb055a28f9f883054cf1309c2e181014360e880a1c448e8bce7",
+        "mps_pointops/spatial.py": "804756afa02c16bc89127a8e541a3b985e549be2502dadb44833d07406993a02",
+        "mps_pointops/voxel.py": "15d8b88ecf4a7387598fdd6ca71feab352833bb120d1c569f510f7b5c9ac896a"
+      }
+    },
+    "parameters": {
+      "sizes": [
+        1024,
+        4096
+      ],
+      "warmups": 5,
+      "repeats": 20,
+      "require_clean": true
+    },
+    "runtime": {
+      "device": "Apple M5 Pro",
+      "macos": "26.5.2",
+      "python": "3.12.13",
+      "torch": "2.14.1",
+      "cpu_threads": 5,
+      "fallback": "0",
+      "fast_math": "1"
+    },
+    "finished_utc": "2026-12-19T14:27:46.479775+00:00"
+  }
+}

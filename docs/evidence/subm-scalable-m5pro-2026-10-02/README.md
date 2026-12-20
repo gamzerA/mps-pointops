@@ -29,8 +29,10 @@ two-batch clouds at 1,025 and 10,000 rows, full int32 batch/coordinate and
 dilation boundaries, a 1,024-row 5×5×5 kernel above the old slot limit,
 preserved input snapshot, exact padded pair/CSR order, and chaining the CSR
 into the Metal forward kernel.
-The [Safe](pytest-safe.log) and [Fast](pytest-fast.log) raw logs record their
-source commit, exact Python command, math/fallback settings, and exit status.
+The [Safe](pytest-safe.log) and [Fast](pytest-fast.log) logs retain the source
+commit, command arguments, math and fallback settings, results and exit status.
+The v1.0.1 copies replace the host name and local checkout path with placeholders.
+`SHA256SUMS` covers these copies. The original checksums remain in the v1.0.0 tag.
 
 These timings and tests apply to the standalone private rulebook builder.
 There is no public SubM API. The callable private SubM convolution

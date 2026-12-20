@@ -28,6 +28,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from bench.evidence import Capture, input_hash  # noqa: E402
 from mps_pointops import furthest_point_sample  # noqa: E402
 
 
@@ -50,16 +51,20 @@ def main() -> int:
     parser.add_argument("--warmup", type=int, default=3)
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--require-clean", action="store_true", help="require clean Git and explicit MPS flags")
     args = parser.parse_args()
     if not torch.backends.mps.is_available():
         parser.error("MPS is required")
     if min(args.sizes) < 1 or args.samples < 1 or args.warmup < 0 or args.repeat < 1:
         parser.error("sizes/samples/repeat must be positive and warmup nonnegative")
 
+    capture = Capture(__file__, args, torch, "fps_production")
     results = []
     for n in args.sizes:
         generator = torch.Generator().manual_seed(args.seed)
-        xyz = torch.randn((1, n, 3), generator=generator).to("mps")
+        cpu = torch.randn((1, n, 3), generator=generator)
+        input_sha256 = input_hash(cpu)
+        xyz = cpu.to("mps")
         times = {"single": [], "multigroup": []}
         outputs = {}
         mismatches = 0
@@ -81,6 +86,7 @@ def main() -> int:
         row = {
             "N": n,
             "B": 1,
+            "input_sha256": input_sha256,
             "npoint": args.samples,
             "single_ms": times["single"],
             "multigroup_ms": times["multigroup"],
@@ -102,8 +108,8 @@ def main() -> int:
             "python": platform.python_version(),
             "torch": torch.__version__,
             "pytorch_mps_fast_math": os.environ.get("PYTORCH_MPS_FAST_MATH", "unset"),
-            "commit": command("git", "rev-parse", "HEAD"),
-            "dirty": bool(command("git", "status", "--porcelain")),
+            "commit": capture.source["commit"],
+            "dirty": capture.source["dirty"],
             "script_sha256": sha256(Path(__file__)),
             "ops_sha256": sha256(ROOT / "mps_pointops/ops.py"),
             "single_shader_sha256": sha256(ROOT / "mps_pointops/kernels/fps.metal"),
@@ -120,9 +126,8 @@ def main() -> int:
         },
         "results": results,
     }
+    capture.finish(report)
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\n")
         print(f"Wrote {args.output}", flush=True)
     return 0
 

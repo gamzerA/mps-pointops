@@ -92,6 +92,26 @@ jobs:
             --upstream-root "$RUNNER_TEMP/pytorch3d" \
             --upstream-build-note 'CPU extension; setup.py C++20 flags only; torch 2.14.1' \
             --devices mps --out "$RUNNER_TEMP/chamfer-nd-fast.json"
+      - name: Normals and Pointclouds parity (Metal safe math)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pytorch3d
+          PYTORCH_MPS_FAST_MATH: "0"
+        run: |
+          python tests/verify_upstream_chamfer_extended.py \
+            --upstream-root "$RUNNER_TEMP/pytorch3d" \
+            --devices mps --out "$RUNNER_TEMP/chamfer-extended-safe.json"
+      - name: Normals and Pointclouds parity (Metal fast math)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pytorch3d
+          PYTORCH_MPS_FAST_MATH: "1"
+        run: |
+          python tests/verify_upstream_chamfer_extended.py \
+            --upstream-root "$RUNNER_TEMP/pytorch3d" \
+            --devices mps --out "$RUNNER_TEMP/chamfer-extended-fast.json"
+      - name: Check all seven reports against the tested revisions
+        run: |
+          python tools/validate_chamfer_ci.py "$RUNNER_TEMP" \
+            --commit "$GITHUB_SHA" --upstream "$UPSTREAM_SHA"
       - name: Preserve case-by-case results
         if: always()
         uses: actions/upload-artifact@v4
@@ -103,4 +123,6 @@ jobs:
             ${{ runner.temp }}/chamfer-nd-cpu.json
             ${{ runner.temp }}/chamfer-nd-safe.json
             ${{ runner.temp }}/chamfer-nd-fast.json
-          if-no-files-found: ignore
+            ${{ runner.temp }}/chamfer-extended-safe.json
+            ${{ runner.temp }}/chamfer-extended-fast.json
+          if-no-files-found: error

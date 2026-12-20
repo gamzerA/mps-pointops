@@ -70,13 +70,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify pinned benchmark reports and the generated table
+        run: |
+          dir=bench/results/2026-12-19-m5pro-2b9c1f8
+          (cd "$dir" && sha256sum -c SHA256SUMS)
+          (cd bench/results/2026-12-19-flat-stages-7a376f9 && sha256sum -c SHA256SUMS)
+          python3 bench/check_evidence.py "$dir"/*.json --check-table "$dir/timings.md"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Build and validate release artifacts
         run: |
           python -m pip install build twine PyYAML
-          python -m unittest discover -s tools -p test_validate_release.py
+          python -m unittest discover -s tools -p 'test_*.py'
           python tools/validate_release.py
           python -m build
           python -m twine check dist/*
