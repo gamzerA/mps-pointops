@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from mps_pointops import knn
-from mps_pointops._tiled_knn import _plan, knn_tiled
+from mps_pointops import knn, knn_tiled
+from mps_pointops._tiled_knn import _plan
 
 
 def _source():

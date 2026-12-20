@@ -48,6 +48,24 @@ jobs:
           PY
           cd "$RUNNER_TEMP/pytorch3d"
           FORCE_CUDA=0 MAX_JOBS=2 python setup.py build_ext --inplace
+      - name: Tiled kNN parity (Metal safe and fast math)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pytorch3d
+        run: |
+          for mode in safe fast; do
+            if [ "$mode" = safe ]; then fast=0; else fast=1; fi
+            PYTORCH_MPS_FAST_MATH="$fast" python tools/verify_tiled_knn.py \
+              --upstream-root "$RUNNER_TEMP/pytorch3d" --commit "$GITHUB_SHA" \
+              --mode "$mode" --out "$RUNNER_TEMP/knn-tiled-$mode.json"
+          done
+      - name: Preserve tiled kNN comparisons
+        uses: actions/upload-artifact@v4
+        with:
+          name: knn-tiled-parity-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/knn-tiled-safe.json
+            ${{ runner.temp }}/knn-tiled-fast.json
+          if-no-files-found: error
       - name: Chamfer parity (Metal safe math)
         env:
           PYTHONPATH: ${{ runner.temp }}/pytorch3d
