@@ -37,6 +37,10 @@ def tiled_knn(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
         raise ValueError("tiled_knn requires query and ref on the same MPS device")
     if query.dtype != torch.float32 or ref.dtype != torch.float32:
         raise TypeError("tiled_knn requires float32 inputs")
+    # Contiguous negative views can retain a lazy sign bit that raw Metal
+    # buffer reads cannot see. Older MPS releases can also lose it on copy.
+    if query.is_neg() or ref.is_neg():
+        raise TypeError("tiled_knn requires inputs without a lazy negative bit")
     rows = 2 if k <= 32 else 1
     pages = (k + 31) // 32
     groups = (m + rows - 1) // rows

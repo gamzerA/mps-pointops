@@ -79,6 +79,21 @@ def test_tiled_scalar_aligned_contiguous_views(dim):
 
 
 @MPS
+@pytest.mark.parametrize("dim", [64, 128])
+def test_tiled_rejects_lazy_negative_views(dim):
+    q = torch.ones(1, 1, dim, device="mps")
+    x = torch.cat((q, -q), dim=1)
+    # Negating only one input changes the nearest index from 0 to 1.
+    # A contiguous view still exposes the original bytes to a Metal kernel.
+    for query, ref in ((q._neg_view(), x), (q, x._neg_view())):
+        assert query.is_contiguous() and ref.is_contiguous()
+        with pytest.raises(TypeError, match="lazy negative bit"):
+            tiled_knn(query, ref, 2)
+    _, index = tiled_knn(-q, x, 2)
+    assert index.cpu().tolist() == [[[1, 0]]]
+
+
+@MPS
 def test_tiled_equal_keys_across_cutoff_and_late_replacements():
     q = torch.zeros(1, 3, 64, device="mps")
     x = torch.zeros(1, 299, 64, device="mps")

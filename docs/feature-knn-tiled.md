@@ -14,6 +14,8 @@ Inputs are `[B,M,D]` and `[B,N,D]` with `D=64` or `128` and
 distances and int64 local indices of shape `[B,M,k]`. It uses the
 [direct feature search contract](feature-knn.md), including exact ties by
 lowest reference index and Safe Math padding of invalid candidates.
+The kernel reads raw storage. Inputs with a lazy negative bit raise
+`TypeError` because a contiguous view can still carry a deferred sign.
 
 The kernel reads groups of four features directly from `[B,N,D]` using
 scalar-aligned `packed_float4` loads. Only noncontiguous inputs require a
