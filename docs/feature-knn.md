@@ -102,6 +102,10 @@ counts, or original CUDA execution. The author's original CPU kNN uses a
 different distance expression, so near-tie parity beyond this fixture is
 unproven.
 
+The [pretrained DGCNN evaluation](dgcnn-modelnet40.md) checks top-1
+predictions on 2,468 labeled ModelNet40 test shapes separately. CPU and
+M5 Pro Safe/Fast agree on all top-1 predictions despite logit differences.
+
 Reproduce with a clean pinned checkout and the local MPS environment:
 
 ```bash

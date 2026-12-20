@@ -1022,10 +1022,14 @@ original implementation.
 
 - [x] Point-MAE grouping on MulSen-AD point clouds (FPS + kNN): 30 clouds, no mismatches
 - [x] MulSen-AD 3D-only anomaly detector: 45 runs, same metrics as the CUDA runs
-- [x] DGCNN classification, synthetic 64-point fixture: pinned author PyTorch
-      model, CPU vs MPS forward/backward and 4,096 neighbor indices
-      ([scope and raw evidence](docs/feature-knn.md)); dataset accuracy and
-      original CUDA parity remain untested.
+- [x] DGCNN classification on a [synthetic 64-point fixture](docs/feature-knn.md)
+      with CPU/MPS forward, backward and 4,096 neighbor indices checked.
+- [x] Pretrained DGCNN on [2,468 labeled ModelNet40 test shapes](docs/dgcnn-modelnet40.md).
+      CPU and M5 Pro Safe/Fast predicted the same top-1 class on every shape,
+      with 92.9903% accuracy and 90.1494% mean class recall. The maximum
+      absolute logit difference was 0.141080. The test shards came from a
+      mirror with cross-checked file hashes. Training convergence and CUDA
+      parity remain open.
 - [x] PointNet++ SSG semantic segmentation, fixed synthetic cloud: eval
       forward and cross-entropy backward on M5 Pro; logits, loss, input and
       parameter gradients match the pinned original CUDA extension within
@@ -1084,7 +1088,8 @@ original implementation.
       dense, flat, and PyG-compatible kNN without changing the D=3 kernel.
       A pinned original DGCNN classification model passed one synthetic
       forward/backward fixture on MPS; [contract and evidence](docs/feature-knn.md).
-      Dataset validation, CUDA parity, and a faster tiled path remain open.
+      A [pretrained ModelNet40 evaluation](docs/dgcnn-modelnet40.md) covers
+      the direct path. Full training and CUDA parity remain open.
 - [~] Experimental `three_nn` and `three_interpolate` for PointNet++ feature
       propagation (introduced in 0.5.0; #16). The first returns Euclidean
       distances and three indices. The second accepts externally computed weights and
