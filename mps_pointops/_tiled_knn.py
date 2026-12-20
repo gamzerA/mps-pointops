@@ -53,17 +53,29 @@ def knn_tiled(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
     n = ref.shape[1]
     copies = sum(t.numel() * t.element_size() for t in (query, ref) if not t.is_contiguous())
     _plan(b, m, n, k, copies)
-    dist = torch.empty((b, m, k), device=query.device, dtype=torch.float32)
-    idx = torch.empty((b, m, k), device=query.device, dtype=torch.int64)
     if b == 0 or m == 0:
-        return dist, idx
+        return (query.new_empty((b, m, k)), query.new_empty((b, m, k), dtype=torch.int64))
     query, ref = query.contiguous(), ref.contiguous()
+    _check_coordinates(query, ref)
+    return _search_checked(query, ref, k)
+
+
+def _check_coordinates(query: Tensor, ref: Tensor) -> None:
+    """Validate the contiguous XYZ buffers before any dense or ragged search."""
     lib = _library("knn_tiled")
     invalid = torch.zeros(1, dtype=torch.int32, device=query.device)
     lib.check_tiled_xyz(query, ref, invalid, query.numel(), threads=query.numel() + ref.numel())
     if invalid.item():
         raise ValueError("tiled kNN requires finite coordinates of magnitude <= 2**60")
-    lib.knn_tiled(
+
+
+def _search_checked(query: Tensor, ref: Tensor, k: int) -> tuple[Tensor, Tensor]:
+    """Launch a nonempty contiguous batch after shape, work and domain checks."""
+    b, m, _ = query.shape
+    n = ref.shape[1]
+    dist = torch.empty((b, m, k), device=query.device, dtype=torch.float32)
+    idx = torch.empty((b, m, k), device=query.device, dtype=torch.int64)
+    _library("knn_tiled").knn_tiled(
         query, ref, dist, idx, m, n, k,
         threads=(_THREADS * m, b), group_size=(_THREADS, 1),
     )
