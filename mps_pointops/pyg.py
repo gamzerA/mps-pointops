@@ -82,7 +82,6 @@ def _knn_mps(
     from ._flat_search_mps import _check_inputs, knn_indices
 
     ptr_x, ptr_y = _ptrs(x, y, ptr_x, ptr_y, feature_space=True)
-    _check_inputs(x, y, ptr_x, ptr_y, feature_space=True)
     k = flat._nonnegative_int(k, "k")
     flat._nonnegative_int(num_workers, "num_workers")
     if cosine:
@@ -90,6 +89,8 @@ def _knn_mps(
     if x.dtype != torch.float32:
         raise TypeError("x and y must be float32 for kNN on MPS")
     if k == 0 or len(x) == 0 or len(y) == 0:
+        # Nonempty calls validate both pointers inside knn_indices.
+        _check_inputs(x, y, ptr_x, ptr_y, feature_space=True)
         return torch.empty((2, 0), dtype=torch.long, device=x.device)
     width = min(k, len(x))
     flat._check_mps_knn_width(width)
@@ -111,12 +112,13 @@ def _radius_mps(
     from ._flat_search_mps import _check_inputs, radius_indices
 
     ptr_x, ptr_y = _ptrs(x, y, ptr_x, ptr_y)
-    _check_inputs(x, y, ptr_x, ptr_y)
     limit = flat._nonnegative_int(max_num_neighbors, "max_num_neighbors")
     flat._nonnegative_int(num_workers, "num_workers")
     if x.dtype not in (torch.float16, torch.float32):
         raise TypeError("x and y must be float16 or float32 for radius on MPS")
     if limit == 0 or len(x) == 0 or len(y) == 0:
+        # Nonempty calls validate both pointers inside radius_indices.
+        _check_inputs(x, y, ptr_x, ptr_y)
         return torch.empty((2, 0), dtype=torch.long, device=x.device)
     width = min(limit, len(x))
     indices = radius_indices(

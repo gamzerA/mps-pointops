@@ -12,13 +12,14 @@ from bench import profile_spatial_instruments as profile
 from bench.profile_spatial_instruments import (
     ARCHIVED_CASES,
     ARCHIVE_DIR,
+    archived_cases,
     load_cases,
     validate_intervals,
 )
 
 
 def test_archived_six_cases_are_clean_and_source_pinned() -> None:
-    cases = load_cases()
+    cases = archived_cases()
     assert len(cases) == len(ARCHIVED_CASES) == 6
     assert {case.name for case in cases} == {row[0] for row in ARCHIVED_CASES}
     assert all(not case.derived_from_archive for case in cases)
@@ -27,7 +28,7 @@ def test_archived_six_cases_are_clean_and_source_pinned() -> None:
 
 
 def test_uniform_scan_is_explicit_derived_pair_with_identical_input() -> None:
-    cases = load_cases(include_uniform_scan=True)
+    cases = archived_cases(include_uniform_scan=True)
     serial, native = cases[-2:]
     assert serial.name == "uniform-q65536-bvh-serial"
     assert native.name == "uniform-q65536-native-full-scan"
@@ -45,7 +46,7 @@ def test_uniform_pair_fixture_generator_produces_identical_inputs() -> None:
 
     from bench.bench_spatial_bvh import _fixture
 
-    serial = load_cases()[-1]
+    serial = archived_cases()[-1]
     # The actual generator ignores the search path. A bounded CPU fixture
     # checks that the paired native-scan option cannot change input points.
     fixture = {**serial.fixture, "points": 64, "queries": 16}
@@ -80,7 +81,11 @@ def replay_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name in (*profile.PINNED_SOURCE_FILES, "bench/profile_spatial_instruments.py"):
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(profile.ROOT / name, target)
+        if name == "mps_pointops/_flat_search_mps.py":
+            # Preserve the exact old wrapper for the strictly pinned replay tests.
+            shutil.copyfile(profile.ROOT / "tests/fixtures/spatial-replay/flat_search_mps.py.txt", target)
+        else:
+            shutil.copyfile(profile.ROOT / name, target)
     archive_dir = tmp_path / "archive"
     archive_dir.mkdir()
     for name, *_ in ARCHIVED_CASES:
@@ -108,6 +113,7 @@ def test_fixture_and_search_source_drift_still_prevents_replay(
 ) -> None:
     path = profile.ROOT / name
     path.write_bytes(path.read_bytes() + b"\n// source drift\n")
+    assert len(archived_cases(archive_dir=replay_checkout)) == 6
     with pytest.raises(ValueError, match="current source differs"):
         load_cases(archive_dir=replay_checkout)
 
