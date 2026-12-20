@@ -103,9 +103,18 @@ The map construction uses stable per-column `argsort`, adjacent-key
 comparison, `cumsum`, `nonzero`, and `scatter_` on CPU/MPS. The default
 aggregation uses `index_add_`. The opt-in MPS path uses one Metal dispatch
 over the existing CSR `point_order` and `ptr`: each output position or feature
-scalar has one writer, with no floating-point atomics. It uses Neumaier
-compensated summation to limit loss of small terms during cancellation. Its
-backward gathers upstream row gradients through `inverse`, dividing by
+scalar has one writer, with no floating-point atomics. The kernel passes
+roundoff to the next float32 component in up to four
+[Neumaier compensation](https://doi.org/10.1002/zamm.19740540106) steps.
+It stops early when the residual is zero. A fifth component accumulates
+any remainder. The final addition combines components from the leading
+term down, tracking rounding error in one more float32 sum. This bounded
+method still loses precision on some inputs and cannot prevent intermediate
+overflow. The shader requests safe arithmetic in both math modes.
+
+[Cancellation tests and timing](voxel-fused-benchmark.md#four-level-compensation)
+compare the new shader with the v1.1.0 reduction. The unchanged backward
+gathers upstream row gradients through `inverse`, dividing by
 `counts` for position and feature means. The feature sum gradient is
 unscaled. The fused path dispatches only for nonempty MPS inputs; empty
 outputs remain autograd-connected views. The map construction avoids
@@ -170,11 +179,17 @@ PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=1 \
   python -m pytest tests/test_voxel.py tests/test_voxel_fused.py -q -ra
 ```
 
-On the local M5 Pro with Torch 2.14.1, the focused suite produced **32 passed,
-1 expected failure** in each mode. The expected failure records a severe
+After the four-level change, the local M5 Pro produced **36 passed,
+1 expected failure** in each mode with PyTorch 2.7.0 and 2.14.1. Four of
+these tests check sums, means and first feature gradients for long blocks
+of opposite signs separated by small values. Their independent reference
+uses the stored float32 middle value and the exact number of repeats.
+
+The pre-existing expected failure records a severe
 cancellation counterexample to output parity with MPS `index_add_`: one voxel
 with 341 repeats of float32 features `[10000, -10000, 0.1]`, reduced by sum.
-The float64 sum of the actual float32 inputs is `34.1000005`. One Safe Math
+The float64 sum of the actual float32 inputs is `34.1000005`. Before
+the four-level change, one Safe Math
 run gave fused CSR `34.0999985` and MPS `index_add_` `33.9740219`; one Fast
 Math run gave fused CSR `34.0999985` and MPS `index_add_` `34.0082016`.
 The permitted backend difference is approximately `0.00341` in each case.
